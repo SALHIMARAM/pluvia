@@ -1,0 +1,40 @@
+﻿# Pluvia: Contracts (change only after telling the group)
+
+## MQTT (broker: localhost:1883)
+| Topic | Published by | Read by |
+|---|---|---|
+| `uplink/raw` | simulator / LoRaWAN network | ingestion service (A2) |
+| `readings/validated` | ingestion service (A2) | risk engine (Member B) |
+| `risk/events` | risk engine (Member B) | API / SSE (A2, A3) |
+
+## Payload on `uplink/raw` (JSON)
+| Field | Type | Notes |
+|---|---|---|
+| device_id | string | e.g. `node-01` |
+| ts | string | ISO 8601 UTC. If missing, ingestion uses the reception time |
+| water_distance_cm | number | raw ultrasonic distance to the water |
+| temp_c | number | air temperature |
+| battery_v | number | battery voltage |
+| rain_digital | boolean | rain detected |
+| rain_analog | integer | wetness value from the ADC |
+| status_flags | integer | 0 = OK, other bits = sensor faults |
+
+Water level is computed by ingestion: `water_level_cm = mounting_height_cm - water_distance_cm`.
+
+## Database (PostgreSQL + TimescaleDB, no PostGIS)
+Tables: users, sites, thresholds, devices, readings, risk_states, alerts, message_templates, reports.
+View: latest_site_status (one row per site with the latest reading and risk state).
+Full definitions: `db/init/01_schema.sql`.
+
+Notes:
+- `sites` and `reports` use plain `lat` and `lon` columns.
+- `readings` primary key is (device_id, time), so duplicate packets are rejected.
+- Risk levels: normal, watch, warning, critical.
+- Alert status: pending, acknowledged, sent, dismissed.
+- Roles: citizen, authority, admin.
+
+## Test accounts (dev only, password `Test1234!`)
+admin@pluvia.test, authority@pluvia.test, citizen@pluvia.test
+
+## Event on `risk/events` (JSON)
+`{"site_id": 1, "time": "...", "level": "warning", "confidence": 0.9, "rate_of_rise": 2.5, "probability": 0.7, "reason": "..."}`
