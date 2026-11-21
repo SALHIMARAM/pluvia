@@ -23,7 +23,3 @@ INSERT INTO users (email, password_hash, full_name, role) VALUES
  ('admin@pluvia.test',     crypt('Test1234!', gen_salt('bf')), 'Test Admin',     'admin'),
  ('authority@pluvia.test', crypt('Test1234!', gen_salt('bf')), 'Test Authority', 'authority'),
  ('citizen@pluvia.test',   crypt('Test1234!', gen_salt('bf')), 'Test Citizen',   'citizen');
-
-INSERT INTO readings (time, device_id, site_id, water_distance_cm, water_level_cm, temp_c, battery_v, rain_digital, rain_analog, confidence)
-SELECT now() - (g * interval '5 minutes'), 'node-01', 1, 300 - (20 + g), 20 + g, 22.0, 3.9, FALSE, 0, 1.0
-FROM generate_series(0, 11) AS g;
