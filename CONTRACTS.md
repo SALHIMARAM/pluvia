@@ -38,3 +38,11 @@ admin@pluvia.test, authority@pluvia.test, citizen@pluvia.test
 
 ## Event on `risk/events` (JSON)
 `{"site_id": 1, "time": "...", "level": "warning", "confidence": 0.9, "rate_of_rise": 2.5, "probability": 0.7, "reason": "..."}`
+
+## Event on `readings/validated` (JSON, published by ingestion A2)
+Same fields as the saved reading, with `site_id` and the computed `water_level_cm` added:
+`{"site_id": 1, "device_id": "node-01", "time": "2026-11-21T10:00:00+00:00", "water_distance_cm": 210.0, "water_level_cm": 90.0, "temp_c": 23.5, "battery_v": 3.88, "rain_digital": true, "rain_analog": 512, "status_flags": 0}`
+Duplicates and rejected messages are not published.
+
+## Real-time stream (SSE, A2)
+`GET http://localhost:8001/events` forwards every message of `risk/events` as `data: <json>`. `GET /health` returns the number of connected clients.
