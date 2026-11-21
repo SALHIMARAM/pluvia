@@ -1,0 +1,160 @@
+# Pluvia Sense
+
+Urban flash-flood early warning platform for Greater Tunis. Sensor nodes measure water level and rain. The software stores the data, computes a risk level (Normal, Watch, Warning, Critical) and warns authorities and citizens.
+
+## Architecture
+
+```
+Sensor node (or simulator)
+        | MQTT  uplink/raw
+        v
+Mosquitto (broker) --> Ingestion service (A2) --> PostgreSQL + TimescaleDB
+                              |
+                              | MQTT  readings/validated
+                              v
+                       Risk engine (planned)
+                              | MQTT  risk/events
+                              v
+Dashboard (planned) <-- REST API (A3) + live SSE stream (A2)
+```
+
+## Project status
+
+| Part | Content | Status |
+|---|---|---|
+| A1 Foundation | Docker Compose, database schema, seed data, thresholds and alerts endpoints | Infrastructure done, endpoints in progress |
+| A2 Data pipeline | MQTT ingestion, level calculation, duplicates, SSE stream | Done |
+| A3 API & Security | Login, roles, read endpoints, reports, photo upload | In progress |
+| Risk engine and alerts | Data quality, 4 risk levels, SMS, forecast | Planned |
+| Dashboard and simulator | React and Leaflet map, node simulator | Planned |
+
+## Repository structure
+
+```
+docker-compose.yml        MQTT broker + database
+.env.example              settings template (copy to .env)
+CONTRACTS.md              agreement between members: topics, payload, tables
+mosquitto/                broker configuration
+db/init/                  schema and seed data (run on first database start)
+db/migrations/            changes applied by hand to an existing database
+services/ingestion/       A2 data pipeline (Python)
+```
+
+Read `CONTRACTS.md` before changing a topic, a payload field or a table.
+
+## Quick start (Windows, PowerShell)
+
+Prerequisites: Docker Desktop, Git, Python 3.11 or newer.
+
+1. Accept the GitHub invitation, then clone the repo:
+   ```
+   git clone https://github.com/SALHIMARAM/pluvia.git
+   cd pluvia
+   ```
+2. Create your settings file and choose a password:
+   ```
+   copy .env.example .env
+   notepad .env
+   ```
+   `.env` is never committed (it is in `.gitignore`).
+3. Open Docker Desktop and wait for "Engine running", then start the infrastructure:
+   ```
+   docker compose up -d
+   docker compose ps
+   ```
+   The first start downloads about 640 MB. `pluvia-db` should become `healthy`.
+4. Check the database:
+   ```
+   docker exec pluvia-db psql -U pluvia -d pluvia -c "SELECT count(*) FROM sites;"
+   ```
+   It should print `8`.
+
+| Service | Address |
+|---|---|
+| MQTT broker | `localhost:1883` (no password, development only) |
+| PostgreSQL | `localhost:5432` (or the port in `DB_HOST_PORT`) |
+
+## Run the data pipeline (A2)
+
+```
+cd services\ingestion
+python -m venv venv
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m pytest -v
+```
+
+Use two PowerShell windows (both with the venv active):
+
+- Window 1, the service stays running: `python ingestion.py`
+- Window 2, fake rising flood for node-01: `python send_test.py`
+
+Window 1 logs `Saved node-01: ...` for each message. Stop the service with Ctrl+C.
+
+Live stream for the dashboard (SSE):
+```
+python -m uvicorn sse_server:app --port 8001
+```
+`GET http://localhost:8001/events` forwards every message of `risk/events`.
+
+## MQTT topics
+
+| Topic | Published by | Read by |
+|---|---|---|
+| `uplink/raw` | sensor node or simulator | ingestion service |
+| `readings/validated` | ingestion service | risk engine |
+| `risk/events` | risk engine | SSE server, API |
+
+Payload fields are described in `CONTRACTS.md`. Water level is computed as `mounting_height_cm - water_distance_cm`.
+
+## Database
+
+Tables: `users`, `sites`, `thresholds`, `devices`, `readings`, `risk_states`, `alerts`, `message_templates`, `reports`.
+View: `latest_site_status` (latest reading and risk state per site).
+
+Risk levels: `normal`, `watch`, `warning`, `critical`. Roles: `citizen`, `authority`, `admin`.
+
+Test accounts (development only, password `Test1234!`):
+`admin@pluvia.test`, `authority@pluvia.test`, `citizen@pluvia.test`
+
+## Useful commands
+
+```
+docker compose ps                  state of the containers
+docker compose logs db --tail 30   database logs
+docker compose down                stop (data is kept)
+docker compose down -v             stop AND delete all data (re-runs db/init)
+```
+
+Apply a migration to a running database (no reset):
+```
+Get-Content db/migrations/002_indexes.sql | docker exec -i pluvia-db psql -U pluvia -d pluvia
+```
+
+Backup:
+```
+docker exec pluvia-db pg_dump -U pluvia -f /tmp/backup.sql pluvia
+docker cp pluvia-db:/tmp/backup.sql backup.sql
+```
+Do not use `>` to redirect the backup in Windows PowerShell 5.1, because it saves the file in UTF-16.
+
+## Team workflow
+
+- Each member works on a branch (`a1-...`, `a2-...`, `a3-...`) and merges into `main` through a pull request.
+- Merge to `main` at least once a day, and run `git pull` before starting work.
+- Never commit `.env`, `venv/` or `backup.sql`.
+- Announce any change to a topic, a payload field or a table before pushing it.
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `failed to connect to the docker API` | Docker Desktop is not started. Open it and wait for "Engine running". |
+| Python says `password authentication failed`, but `docker exec ... psql` works | Another PostgreSQL is installed on Windows and owns port 5432. Add `DB_HOST_PORT=5433` and `DB_PORT=5433` to your `.env`, then run `docker compose up -d`. |
+| `running scripts is disabled on this system` | Run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
+| `Application Control policy has blocked this file` | We use `pg8000` (pure Python) on purpose. Do not install `psycopg[binary]`. |
+| A schema change has no effect | Files in `db/init` only run on the first start. Run `docker compose down -v` then `docker compose up -d`. |
+| Image download fails with `unexpected EOF` | Retry until it succeeds: `do { docker compose pull db } while ($LASTEXITCODE -ne 0)` |
+| Messages sent while the ingestion service was stopped are missing | MQTT does not keep them for an unsubscribed service. Start the service first, then send. |
+| `node-08` shows a `last_seen` value | The tests use `node-08`. Clear it: `UPDATE devices SET last_seen = NULL WHERE device_id = 'node-08';` |
