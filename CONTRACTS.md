@@ -50,3 +50,10 @@ Duplicates and rejected messages are not published.
 ### Details of the site endpoints (A3)
 - `GET /sites/{id}/readings` returns a list, newest first: `{"time", "device_id", "water_distance_cm", "water_level_cm", "temp_c", "battery_v", "rain_digital", "rain_analog", "status_flags", "confidence"}`. `from` and `to` are ISO 8601 (use `Z` for UTC; a date without timezone is read as UTC), `limit` 1 to 1000 (default 100), `offset` 0 or more. 404 unknown site, 422 invalid parameter.
 - `GET /sites/{id}/health`: `online` is true when `last_seen` is less than 15 minutes ago (`ONLINE_MINUTES` in `.env`). A device never seen has `last_seen: null` and `online: false`. 404 if the site or its device does not exist.
+
+### Citizen reports (A3)
+- `POST /reports` (citizen only) is `multipart/form-data`: `lat` (-90 to 90), `lon` (-180 to 180), `description` (1 to 1000 characters), optional `photo` (JPEG or PNG, max 5 MB; type is checked from file content). Returns **201** with the report. Errors: 413 photo too large, 415 wrong photo type, 422 invalid field, 429 after 10 reports per hour (`REPORTS_PER_HOUR`).
+- Report shape: `{"id", "user_id", "lat", "lon", "description", "status", "created_at", "moderated_by", "has_photo"}`. `status` is `pending`, `approved` or `rejected`.
+- `PATCH /reports/{id}` (authority only) body `{"status": "approved"}` or `{"status": "rejected"}`. 404 unknown report, 409 already moderated, 422 invalid status.
+- `GET /reports?status=&limit=&offset=` (any logged-in user): citizens see their own reports, authority and admin see all. Newest first.
+- `GET /reports/{id}/photo`: the photo, for its owner and for authority and admin. 404 if there is no photo.
