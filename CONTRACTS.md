@@ -57,3 +57,8 @@ Duplicates and rejected messages are not published.
 - `PATCH /reports/{id}` (authority only) body `{"status": "approved"}` or `{"status": "rejected"}`. 404 unknown report, 409 already moderated, 422 invalid status.
 - `GET /reports?status=&limit=&offset=` (any logged-in user): citizens see their own reports, authority and admin see all. Newest first.
 - `GET /reports/{id}/photo`: the photo, for its owner and for authority and admin. 404 if there is no photo.
+
+### Login rate limit (A3)
+- `POST /auth/login` returns **429** with a `Retry-After` header (seconds) after 5 failed attempts for the same email from the same IP, or 20 failed attempts from one IP, within 15 minutes. While blocked, even the correct password is refused. A successful login clears the email counter.
+- Settings in `.env` (optional): `LOGIN_MAX_FAILURES` (5), `LOGIN_IP_MAX_FAILURES` (20), `LOGIN_WINDOW_MINUTES` (15).
+- The counters are kept in memory: they reset when the API restarts. The frontend should show the `Retry-After` delay when it receives a 429.
