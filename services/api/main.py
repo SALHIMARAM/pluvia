@@ -58,3 +58,6 @@ def list_sites(db: Database = Depends(get_db)):
     return db.query(SITES_SQL)
 from routes_sites import router as sites_router  # noqa: E402
 app.include_router(sites_router)
+
+from routes_reports import router as reports_router  # noqa: E402
+app.include_router(reports_router)
