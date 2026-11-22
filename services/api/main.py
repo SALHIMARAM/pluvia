@@ -56,3 +56,5 @@ ORDER BY site_id
 @app.get("/sites")
 def list_sites(db: Database = Depends(get_db)):
     return db.query(SITES_SQL)
+from routes_sites import router as sites_router  # noqa: E402
+app.include_router(sites_router)

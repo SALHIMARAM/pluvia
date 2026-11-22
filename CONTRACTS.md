@@ -46,3 +46,7 @@ Duplicates and rejected messages are not published.
 
 ## Real-time stream (SSE, A2)
 `GET http://localhost:8001/events` forwards every message of `risk/events` as `data: <json>`. `GET /health` returns the number of connected clients.
+
+### Details of the site endpoints (A3)
+- `GET /sites/{id}/readings` returns a list, newest first: `{"time", "device_id", "water_distance_cm", "water_level_cm", "temp_c", "battery_v", "rain_digital", "rain_analog", "status_flags", "confidence"}`. `from` and `to` are ISO 8601 (use `Z` for UTC; a date without timezone is read as UTC), `limit` 1 to 1000 (default 100), `offset` 0 or more. 404 unknown site, 422 invalid parameter.
+- `GET /sites/{id}/health`: `online` is true when `last_seen` is less than 15 minutes ago (`ONLINE_MINUTES` in `.env`). A device never seen has `last_seen: null` and `online: false`. 404 if the site or its device does not exist.
