@@ -62,3 +62,8 @@ Duplicates and rejected messages are not published.
 - `POST /auth/login` returns **429** with a `Retry-After` header (seconds) after 5 failed attempts for the same email from the same IP, or 20 failed attempts from one IP, within 15 minutes. While blocked, even the correct password is refused. A successful login clears the email counter.
 - Settings in `.env` (optional): `LOGIN_MAX_FAILURES` (5), `LOGIN_IP_MAX_FAILURES` (20), `LOGIN_WINDOW_MINUTES` (15).
 - The counters are kept in memory: they reset when the API restarts. The frontend should show the `Retry-After` delay when it receives a 429.
+
+### Thresholds (A1, admin only)
+- `GET /thresholds/{site_id}` returns `{"site_id", "watch_cm", "warning_cm", "critical_cm", "rise_rate_watch", "hysteresis_cm", "updated_at"}`. 404 if the site has no thresholds.
+- `PUT /thresholds/{site_id}` body `{"watch_cm", "warning_cm", "critical_cm"}` plus optional `"rise_rate_watch"` and `"hysteresis_cm"` (kept unchanged when omitted). Returns the saved row.
+- **422** unless `0 < watch_cm < warning_cm < critical_cm`, and also when `critical_cm` is above the site's sensor mounting height (the sensor could never measure it). Values are limited to 10000 cm (levels) and 1000 (rise rate, hysteresis). **404** for an unknown site. 401 and 403 as usual.
