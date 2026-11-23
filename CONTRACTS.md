@@ -62,3 +62,24 @@ Duplicates and rejected messages are not published.
 - `POST /auth/login` returns **429** with a `Retry-After` header (seconds) after 5 failed attempts for the same email from the same IP, or 20 failed attempts from one IP, within 15 minutes. While blocked, even the correct password is refused. A successful login clears the email counter.
 - Settings in `.env` (optional): `LOGIN_MAX_FAILURES` (5), `LOGIN_IP_MAX_FAILURES` (20), `LOGIN_WINDOW_MINUTES` (15).
 - The counters are kept in memory: they reset when the API restarts. The frontend should show the `Retry-After` delay when it receives a 429.
+
+## REST API (A3 owns the app, port 8000; docs at /docs)
+
+Auth: send `Authorization: Bearer <token>`. Errors: 401 no or bad token, 403 wrong role, 404 not found, 422 invalid input.
+
+| Endpoint | Role | Owner |
+|---|---|---|
+| `POST /auth/login` | public | A3 |
+| `GET /auth/me` | any logged-in user | A3 |
+| `GET /sites` | public | A3 |
+| `GET /sites/{id}/readings?from=&to=&limit=&offset=` | authority, admin | A3 |
+| `GET /sites/{id}/health` | authority, admin | A3 |
+| `POST /reports` | citizen | A3 |
+| `GET /reports` | any logged-in user | A3 |
+| `PATCH /reports/{id}` | authority | A3 |
+| `GET /reports/{id}/photo` | owner, authority, admin | A3 |
+| `GET /thresholds/{site_id}`, `PUT /thresholds/{site_id}` | admin | A1 |
+| `GET /alerts?status=pending` | authority | A1 |
+| `POST /alerts/{id}/ack` | authority | A1 |
+
+Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token", "token_type": "bearer", "role"}`. `GET /sites` returns the columns of the view `latest_site_status` (fields are null when a site has no data yet). The details of each endpoint are in the sections above.
