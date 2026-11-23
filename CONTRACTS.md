@@ -83,3 +83,24 @@ Auth: send `Authorization: Bearer <token>`. Errors: 401 no or bad token, 403 wro
 | `POST /alerts/{id}/ack` | authority | A1 |
 
 Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token", "token_type": "bearer", "role"}`. `GET /sites` returns the columns of the view `latest_site_status` (fields are null when a site has no data yet). The details of each endpoint are in the sections above.
+
+## REST API (A3 owns the app, port 8000; docs at /docs)
+
+Auth: send `Authorization: Bearer <token>`. Errors: 401 no or bad token, 403 wrong role, 404 not found, 422 invalid input.
+
+| Endpoint | Role | Owner |
+|---|---|---|
+| `POST /auth/login` | public | A3 |
+| `GET /auth/me` | any logged-in user | A3 |
+| `GET /sites` | public | A3 |
+| `GET /sites/{id}/readings?from=&to=&limit=&offset=` | authority, admin | A3 |
+| `GET /sites/{id}/health` | authority, admin | A3 |
+| `POST /reports` | citizen | A3 |
+| `GET /reports` | any logged-in user | A3 |
+| `PATCH /reports/{id}` | authority | A3 |
+| `GET /reports/{id}/photo` | owner, authority, admin | A3 |
+| `GET /thresholds/{site_id}`, `PUT /thresholds/{site_id}` | admin | A1 |
+| `GET /alerts?status=pending` | authority | A1 |
+| `POST /alerts/{id}/ack` | authority | A1 |
+
+Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token", "token_type": "bearer", "role"}`. `GET /sites` returns the columns of the view `latest_site_status` (fields are null when a site has no data yet). The details of each endpoint are in the sections below.

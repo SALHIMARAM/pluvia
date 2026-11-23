@@ -191,3 +191,34 @@ Notes:
 - Report photos are saved in `services/api/uploads/` (ignored by Git). A backup must copy that folder as well as the database.
 - Failed logins are limited per email and IP address and answered with 429. The counters are in memory and reset when the API restarts.
 - If Python cannot log in to the database on a PC that also has PostgreSQL installed on Windows, set `DB_HOST_PORT=5433` and `DB_PORT=5433` in `.env`.
+## REST API (A3)
+
+FastAPI app in `services/api`: login with JWT, roles (citizen, authority, admin), sites, readings, sensor health, citizen reports with photo upload, and a rate limit on failed logins.
+
+Setup (once), from the repo root:
+
+    cd services\api
+    python -m venv venv
+    .\venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+
+Add a secret to your `.env` (never commit it, each person makes their own):
+
+    python -c "import secrets; print(secrets.token_hex(32))"
+
+Put the result in `.env` as `JWT_SECRET=<value>`. The API refuses to start without it.
+
+Run, then open `http://localhost:8000/docs` (interactive documentation):
+
+    python -m uvicorn main:app --port 8000
+
+Tests (always run them inside the service folder, never from the repo root):
+
+    cd services\api
+    python -m pytest -v
+
+Notes:
+- The endpoint list, shapes and error codes are in `CONTRACTS.md`.
+- Report photos are saved in `services/api/uploads/` (ignored by Git). A backup must copy that folder as well as the database.
+- Failed logins are limited per email and IP address and answered with 429. The counters are in memory and reset when the API restarts.
+- If Python cannot log in to the database on a PC that also has PostgreSQL installed on Windows, set `DB_HOST_PORT=5433` and `DB_PORT=5433` in `.env`.
