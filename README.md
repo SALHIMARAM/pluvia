@@ -12,7 +12,7 @@ Mosquitto (broker) --> Ingestion service (A2) --> PostgreSQL + TimescaleDB
                               |
                               | MQTT  readings/validated
                               v
-                       Risk engine (planned)
+                       Risk engine (Part 1)
                               | MQTT  risk/events
                               v
 Dashboard (planned) <-- REST API (A3) + live SSE stream (A2)
@@ -25,7 +25,7 @@ Dashboard (planned) <-- REST API (A3) + live SSE stream (A2)
 | A1 Foundation | Docker Compose, database schema, seed data, thresholds and alerts endpoints | Infrastructure done, endpoints in progress |
 | A2 Data pipeline | MQTT ingestion, level calculation, duplicates, SSE stream | Done |
 | A3 API & Security | Login, roles, read endpoints, reports, photo upload | Done |
-| Risk engine and alerts | Data quality, 4 risk levels, SMS, forecast | Planned |
+| Risk engine and alerts | Data quality, 4 risk levels (Done); SMS, forecast (Planned) | In progress |
 | Dashboard and simulator | React and Leaflet map, node simulator | Planned |
 
 ## Repository structure
