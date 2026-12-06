@@ -21,15 +21,24 @@ python -m pip install -r requirements.txt
 python -m pytest -v
 ```
 
-Three windows (venv active in each, or the ingestion venv for the first one):
+Four windows (venv active in each, or the ingestion venv for the first and third):
 
 - `services\ingestion`: `python ingestion.py`
 - `services\risk`: `python risk_service.py`
+- `services\ingestion`: `python -m uvicorn sse_server:app --port 8001`
 - `services\risk`: `python replay_flood.py --scenario flood` (or `--scenario fault`)
 
 `replay_flood.py` sends one simulated flood with timestamps 5 minutes apart. Do not use `send_test.py`
 for this part: it sends one message per second, which looks like a 700 cm/min rise and is rejected.
-Watch the result with `GET http://localhost:8001/events` (SSE server) or:
+Before running the replay, open another terminal and connect to the live stream:
+
+```
+cd services\ingestion
+curl.exe -N http://localhost:8001/events
+```
+
+The stream emits one `data: <JSON>` event per evaluated reading, including repeated risk levels.
+`probability` is `null` until Part 3. Watch the result here or query the database:
 
 ```
 docker exec pluvia-db psql -U pluvia -d pluvia -c "SELECT time, level, confidence, rate_of_rise FROM risk_states WHERE site_id = 1 ORDER BY time DESC LIMIT 25;"

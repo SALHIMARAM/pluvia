@@ -70,6 +70,11 @@ Prerequisites: Docker Desktop, Git, Python 3.11 or newer.
    ```
    It should print `8`.
 
+   For an existing database volume, initialization SQL is not rerun; apply new SQL migrations explicitly, for example:
+   ```
+   Get-Content -Raw db\migrations\001_sms_subscription.sql | docker exec -i pluvia-db psql -v ON_ERROR_STOP=1 -U pluvia -d pluvia
+   ```
+
 | Service | Address |
 |---|---|
 | MQTT broker | `localhost:1883` (no password, development only) |
@@ -128,17 +133,31 @@ docker compose down                stop (data is kept)
 docker compose down -v             stop AND delete all data (re-runs db/init)
 ```
 
-Apply a migration to a running database (no reset):
+Apply the report/device indexes to an existing database (no reset):
 ```
-Get-Content db/migrations/002_indexes.sql | docker exec -i pluvia-db psql -U pluvia -d pluvia
+$pgUser = (docker exec pluvia-db printenv POSTGRES_USER).Trim()
+$pgDatabase = (docker exec pluvia-db printenv POSTGRES_DB).Trim()
+docker cp .\db\migrations\002_indexes.sql pluvia-db:/tmp/002_indexes.sql
+if ($LASTEXITCODE -ne 0) { throw "Could not copy the migration into pluvia-db" }
+docker exec pluvia-db psql -v ON_ERROR_STOP=1 -U $pgUser -d $pgDatabase -f /tmp/002_indexes.sql
+if ($LASTEXITCODE -ne 0) { throw "The indexes migration failed" }
+docker exec pluvia-db psql -U $pgUser -d $pgDatabase -c '\d reports'
+docker exec pluvia-db psql -U $pgUser -d $pgDatabase -c '\d devices'
+docker exec pluvia-db rm -f /tmp/002_indexes.sql
 ```
 
-Backup:
+Create a dated database and uploads backup:
 ```
-docker exec pluvia-db pg_dump -U pluvia -f /tmp/backup.sql pluvia
-docker cp pluvia-db:/tmp/backup.sql backup.sql
+.\scripts\backup.ps1
+$latestBackup = Get-ChildItem .\backups -Directory | Sort-Object Name -Descending | Select-Object -First 1
+if (-not $latestBackup) { throw "No backup folder was created" }
+$dump = Get-ChildItem -LiteralPath $latestBackup.FullName -Filter "*.dump" | Select-Object -First 1
+$uploadsArchive = Get-ChildItem -LiteralPath $latestBackup.FullName -Filter "*.zip" | Select-Object -First 1
+if (-not $dump -or $dump.Length -le 0) { throw "Database dump is missing or empty" }
+if (-not $uploadsArchive -or $uploadsArchive.Length -le 0) { throw "Uploads archive is missing or empty" }
+$dump, $uploadsArchive | Format-Table Name, Length
 ```
-Do not use `>` to redirect the backup in Windows PowerShell 5.1, because it saves the file in UTF-16.
+The folder contains a custom-format PostgreSQL dump and a ZIP archive of `services\api\uploads`. If no uploads directory exists yet, the script creates a valid empty ZIP. The backup folder is ignored by Git.
 
 ## Team workflow
 

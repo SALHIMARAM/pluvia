@@ -45,7 +45,7 @@ Same fields as the saved reading, with `site_id` and the computed `water_level_c
 Duplicates and rejected messages are not published.
 
 ## Real-time stream (SSE, A2)
-`GET http://localhost:8001/events` forwards every message of `risk/events` as `data: <json>`. `GET /health` returns the number of connected clients.
+`GET http://localhost:8001/events` forwards each `risk/events` message as an SSE `data` event, including messages where the risk level did not change. `probability` remains `null` until Part 3. The server sends a keep-alive comment every 15 seconds and asks clients to retry after 3 seconds. A slow client is disconnected if its bounded queue fills rather than silently receiving a partial stream. `GET /health` returns `status` (`ok` only when MQTT is connected and subscribed, otherwise `degraded`), `mqtt_connected`, `mqtt_subscribed`, and the number of connected clients.
 
 ### Details of the site endpoints (A3)
 - `GET /sites/{id}/readings` returns a list, newest first: `{"time", "device_id", "water_distance_cm", "water_level_cm", "temp_c", "battery_v", "rain_digital", "rain_analog", "status_flags", "confidence"}`. `from` and `to` are ISO 8601 (use `Z` for UTC; a date without timezone is read as UTC), `limit` 1 to 1000 (default 100), `offset` 0 or more. 404 unknown site, 422 invalid parameter.
@@ -104,3 +104,14 @@ Auth: send `Authorization: Bearer <token>`. Errors: 401 no or bad token, 403 wro
 | `POST /alerts/{id}/ack` | authority | A1 |
 
 Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token", "token_type": "bearer", "role"}`. `GET /sites` returns the columns of the view `latest_site_status` (fields are null when a site has no data yet). The details of each endpoint are in the sections below.
+
+### Citizen SMS subscription (Part 2)
+- `POST /sms/subscription` (citizen only) body `{"phone": "+21612345678", "consent": true}` explicitly opts in using an E.164 phone number. Returns the subscription status with a masked phone number; it never returns the full number.
+- `GET /sms/subscription` (citizen only) returns the caller's status. `DELETE /sms/subscription` (citizen only) opts out, clears the stored SMS phone number for an active subscription, and records the opt-out time. Repeated opt-outs are safe.
+- Status shape: `{"enabled": true, "phone_masked": "+*******5678", "opted_in_at": "...", "opted_out_at": null}`. Errors: 401 unauthenticated, 403 non-citizen, 422 invalid E.164 number or missing/false consent.
+- These endpoints record preferences only and do not send SMS. Delivery must only target users with `sms_opt_in = true`.
+
+### Alerts (A1, authority only)
+- `GET /alerts` lists pending alerts by default; `status` may be `pending`, `acknowledged`, `sent` or `dismissed`. Results are newest first with `limit` (1–200, default 50) and `offset` (0 or more).
+- Alert shape: `{"id", "site_id", "level", "message", "recommended_action", "status", "created_at", "acknowledged_by", "acknowledged_at", "sms_sent_at"}`.
+- `POST /alerts/{id}/ack` acknowledges a pending alert and records the authority user and timestamp. 404 for an unknown alert, 409 if it is not pending or was already acknowledged, 422 for an invalid ID. Both endpoints require the `authority` role (401 unauthenticated, 403 other roles).
