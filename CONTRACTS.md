@@ -81,37 +81,22 @@ Auth: send `Authorization: Bearer <token>`. Errors: 401 no or bad token, 403 wro
 | `GET /thresholds/{site_id}`, `PUT /thresholds/{site_id}` | admin | A1 |
 | `GET /alerts?status=pending` | authority | A1 |
 | `POST /alerts/{id}/ack` | authority | A1 |
+| `GET /sms/subscription`, `POST /sms/subscription`, `DELETE /sms/subscription` | citizen | Part 2 |
 
 Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token", "token_type": "bearer", "role"}`. `GET /sites` returns the columns of the view `latest_site_status` (fields are null when a site has no data yet). The details of each endpoint are in the sections above.
 
-## REST API (A3 owns the app, port 8000; docs at /docs)
+### Thresholds (A1, admin only)
+- `GET /thresholds/{site_id}` returns `{"site_id", "watch_cm", "warning_cm", "critical_cm", "rise_rate_watch", "hysteresis_cm", "updated_at"}`. 404 if the site has no thresholds.
+- `PUT /thresholds/{site_id}` body `{"watch_cm", "warning_cm", "critical_cm"}` plus optional `"rise_rate_watch"` and `"hysteresis_cm"` (kept unchanged when omitted). Returns the saved row.
+- **422** unless `0 < watch_cm < warning_cm < critical_cm`, and also when `critical_cm` is above the site's sensor mounting height (the sensor could never measure it). Values are limited to 10000 cm (levels) and 1000 (rise rate, hysteresis). **404** for an unknown site. 401 and 403 as usual.
 
-Auth: send `Authorization: Bearer <token>`. Errors: 401 no or bad token, 403 wrong role, 404 not found, 422 invalid input.
-
-| Endpoint | Role | Owner |
-|---|---|---|
-| `POST /auth/login` | public | A3 |
-| `GET /auth/me` | any logged-in user | A3 |
-| `GET /sites` | public | A3 |
-| `GET /sites/{id}/readings?from=&to=&limit=&offset=` | authority, admin | A3 |
-| `GET /sites/{id}/health` | authority, admin | A3 |
-| `POST /reports` | citizen | A3 |
-| `GET /reports` | any logged-in user | A3 |
-| `PATCH /reports/{id}` | authority | A3 |
-| `GET /reports/{id}/photo` | owner, authority, admin | A3 |
-| `GET /thresholds/{site_id}`, `PUT /thresholds/{site_id}` | admin | A1 |
-| `GET /alerts?status=pending` | authority | A1 |
-| `POST /alerts/{id}/ack` | authority | A1 |
-
-Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token", "token_type": "bearer", "role"}`. `GET /sites` returns the columns of the view `latest_site_status` (fields are null when a site has no data yet). The details of each endpoint are in the sections below.
+### Alerts (A1, authority only)
+- `GET /alerts` lists pending alerts by default; `status` may be `pending`, `acknowledged`, `sent` or `dismissed`. Results are newest first with `limit` (1–200, default 50) and `offset` (0 or more).
+- Alert shape: `{"id", "site_id", "level", "message", "recommended_action", "status", "created_at", "acknowledged_by", "acknowledged_at", "sms_sent_at"}`.
+- `POST /alerts/{id}/ack` acknowledges a pending alert and records the authority user and timestamp. 404 for an unknown alert, 409 if it is not pending or was already acknowledged, 422 for an invalid ID. Both endpoints require the `authority` role (401 unauthenticated, 403 other roles).
 
 ### Citizen SMS subscription (Part 2)
 - `POST /sms/subscription` (citizen only) body `{"phone": "+21612345678", "consent": true}` explicitly opts in using an E.164 phone number. Returns the subscription status with a masked phone number; it never returns the full number.
 - `GET /sms/subscription` (citizen only) returns the caller's status. `DELETE /sms/subscription` (citizen only) opts out, clears the stored SMS phone number for an active subscription, and records the opt-out time. Repeated opt-outs are safe.
 - Status shape: `{"enabled": true, "phone_masked": "+*******5678", "opted_in_at": "...", "opted_out_at": null}`. Errors: 401 unauthenticated, 403 non-citizen, 422 invalid E.164 number or missing/false consent.
 - These endpoints record preferences only and do not send SMS. Delivery must only target users with `sms_opt_in = true`.
-
-### Alerts (A1, authority only)
-- `GET /alerts` lists pending alerts by default; `status` may be `pending`, `acknowledged`, `sent` or `dismissed`. Results are newest first with `limit` (1–200, default 50) and `offset` (0 or more).
-- Alert shape: `{"id", "site_id", "level", "message", "recommended_action", "status", "created_at", "acknowledged_by", "acknowledged_at", "sms_sent_at"}`.
-- `POST /alerts/{id}/ack` acknowledges a pending alert and records the authority user and timestamp. 404 for an unknown alert, 409 if it is not pending or was already acknowledged, 422 for an invalid ID. Both endpoints require the `authority` role (401 unauthenticated, 403 other roles).

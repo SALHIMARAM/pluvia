@@ -9,6 +9,7 @@ from routes_alerts import router as alerts_router
 from routes_reports import router as reports_router
 from routes_sites import router as sites_router
 from routes_sms import router as sms_router
+from routes_thresholds import router as thresholds_router
 from security import create_token, get_current_user
 
 app = FastAPI(title="Pluvia API", version="0.1.0")
@@ -86,3 +87,4 @@ app.include_router(sites_router)
 app.include_router(reports_router)
 app.include_router(sms_router)
 app.include_router(alerts_router)
+app.include_router(thresholds_router)
