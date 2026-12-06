@@ -7,6 +7,9 @@ CREATE TABLE users (
     password_hash TEXT NOT NULL,
     full_name     TEXT,
     phone         TEXT,
+    sms_opt_in    BOOLEAN NOT NULL DEFAULT FALSE,
+    sms_opt_in_at TIMESTAMPTZ,
+    sms_opt_out_at TIMESTAMPTZ,
     role          TEXT NOT NULL CHECK (role IN ('citizen', 'authority', 'admin')),
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -39,6 +42,7 @@ CREATE TABLE devices (
     site_id    INT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
     last_seen  TIMESTAMPTZ
 );
+CREATE INDEX idx_devices_site_device ON devices (site_id, device_id);
 
 CREATE TABLE readings (
     time              TIMESTAMPTZ NOT NULL,
@@ -101,6 +105,9 @@ CREATE TABLE reports (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     moderated_by INT REFERENCES users(id)
 );
+CREATE INDEX idx_reports_created_id ON reports (created_at DESC, id DESC);
+CREATE INDEX idx_reports_user_created_id ON reports (user_id, created_at DESC, id DESC);
+CREATE INDEX idx_reports_status_created_id ON reports (status, created_at DESC, id DESC);
 
 CREATE VIEW latest_site_status AS
 SELECT
