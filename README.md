@@ -12,7 +12,7 @@ Mosquitto (broker) --> Ingestion service (A2) --> PostgreSQL + TimescaleDB
                               |
                               | MQTT  readings/validated
                               v
-                       Risk engine (planned)
+                       Risk engine (Part 1)
                               | MQTT  risk/events
                               v
 Dashboard (planned) <-- REST API (A3) + live SSE stream (A2)
@@ -24,8 +24,8 @@ Dashboard (planned) <-- REST API (A3) + live SSE stream (A2)
 |---|---|---|
 | A1 Foundation | Docker Compose, database schema, seed data, thresholds and alerts endpoints | Infrastructure done, endpoints in progress |
 | A2 Data pipeline | MQTT ingestion, level calculation, duplicates, SSE stream | Done |
-| A3 API & Security | Login, roles, read endpoints, reports, photo upload | In progress |
-| Risk engine and alerts | Data quality, 4 risk levels, SMS, forecast | Planned |
+| A3 API & Security | Login, roles, read endpoints, reports, photo upload | Done |
+| Risk engine and alerts | Data quality, 4 risk levels (Done); SMS, forecast (Planned) | In progress |
 | Dashboard and simulator | React and Leaflet map, node simulator | Planned |
 
 ## Repository structure
@@ -38,6 +38,7 @@ mosquitto/                broker configuration
 db/init/                  schema and seed data (run on first database start)
 db/migrations/            changes applied by hand to an existing database
 services/ingestion/       A2 data pipeline (Python)
+services/api/             A3 REST API (FastAPI)
 ```
 
 Read `CONTRACTS.md` before changing a topic, a payload field or a table.
@@ -158,3 +159,66 @@ Do not use `>` to redirect the backup in Windows PowerShell 5.1, because it save
 | Image download fails with `unexpected EOF` | Retry until it succeeds: `do { docker compose pull db } while ($LASTEXITCODE -ne 0)` |
 | Messages sent while the ingestion service was stopped are missing | MQTT does not keep them for an unsubscribed service. Start the service first, then send. |
 | `node-08` shows a `last_seen` value | The tests use `node-08`. Clear it: `UPDATE devices SET last_seen = NULL WHERE device_id = 'node-08';` |
+
+## REST API (A3)
+
+FastAPI app in `services/api`: login with JWT, roles (citizen, authority, admin), sites, readings, sensor health, citizen reports with photo upload, and a rate limit on failed logins.
+
+Setup (once), from the repo root:
+
+    cd services\api
+    python -m venv venv
+    .\venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+
+Add a secret to your `.env` (never commit it, each person makes their own):
+
+    python -c "import secrets; print(secrets.token_hex(32))"
+
+Put the result in `.env` as `JWT_SECRET=<value>`. The API refuses to start without it.
+
+Run, then open `http://localhost:8000/docs` (interactive documentation):
+
+    python -m uvicorn main:app --port 8000
+
+Tests (always run them inside the service folder, never from the repo root):
+
+    cd services\api
+    python -m pytest -v
+
+Notes:
+- The endpoint list, shapes and error codes are in `CONTRACTS.md`.
+- Report photos are saved in `services/api/uploads/` (ignored by Git). A backup must copy that folder as well as the database.
+- Failed logins are limited per email and IP address and answered with 429. The counters are in memory and reset when the API restarts.
+- If Python cannot log in to the database on a PC that also has PostgreSQL installed on Windows, set `DB_HOST_PORT=5433` and `DB_PORT=5433` in `.env`.
+## REST API (A3)
+
+FastAPI app in `services/api`: login with JWT, roles (citizen, authority, admin), sites, readings, sensor health, citizen reports with photo upload, and a rate limit on failed logins.
+
+Setup (once), from the repo root:
+
+    cd services\api
+    python -m venv venv
+    .\venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+
+Add a secret to your `.env` (never commit it, each person makes their own):
+
+    python -c "import secrets; print(secrets.token_hex(32))"
+
+Put the result in `.env` as `JWT_SECRET=<value>`. The API refuses to start without it.
+
+Run, then open `http://localhost:8000/docs` (interactive documentation):
+
+    python -m uvicorn main:app --port 8000
+
+Tests (always run them inside the service folder, never from the repo root):
+
+    cd services\api
+    python -m pytest -v
+
+Notes:
+- The endpoint list, shapes and error codes are in `CONTRACTS.md`.
+- Report photos are saved in `services/api/uploads/` (ignored by Git). A backup must copy that folder as well as the database.
+- Failed logins are limited per email and IP address and answered with 429. The counters are in memory and reset when the API restarts.
+- If Python cannot log in to the database on a PC that also has PostgreSQL installed on Windows, set `DB_HOST_PORT=5433` and `DB_PORT=5433` in `.env`.
