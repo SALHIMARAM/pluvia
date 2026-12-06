@@ -82,3 +82,5 @@ def list_sites(db: Database = Depends(get_db)):
 
 app.include_router(sites_router)
 app.include_router(reports_router)
+from routes_thresholds import router as thresholds_router  # noqa: E402
+app.include_router(thresholds_router)

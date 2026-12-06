@@ -104,3 +104,8 @@ Auth: send `Authorization: Bearer <token>`. Errors: 401 no or bad token, 403 wro
 | `POST /alerts/{id}/ack` | authority | A1 |
 
 Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token", "token_type": "bearer", "role"}`. `GET /sites` returns the columns of the view `latest_site_status` (fields are null when a site has no data yet). The details of each endpoint are in the sections below.
+
+### Thresholds (A1, admin only)
+- `GET /thresholds/{site_id}` returns `{"site_id", "watch_cm", "warning_cm", "critical_cm", "rise_rate_watch", "hysteresis_cm", "updated_at"}`. 404 if the site has no thresholds.
+- `PUT /thresholds/{site_id}` body `{"watch_cm", "warning_cm", "critical_cm"}` plus optional `"rise_rate_watch"` and `"hysteresis_cm"` (kept unchanged when omitted). Returns the saved row.
+- **422** unless `0 < watch_cm < warning_cm < critical_cm`, and also when `critical_cm` is above the site's sensor mounting height (the sensor could never measure it). Values are limited to 10000 cm (levels) and 1000 (rise rate, hysteresis). **404** for an unknown site. 401 and 403 as usual.
