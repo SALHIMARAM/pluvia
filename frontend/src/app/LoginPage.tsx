@@ -17,10 +17,7 @@ function LoginPage({ onLogin }: LoginPageProps) {
     setIsSubmitting(true)
 
     try {
-      const session = await onLogin(email, password)
-      if (session.role === 'citizen') {
-        setError('Cette console est réservée aux comptes autorité et administration.')
-      }
+      await onLogin(email, password)
     } catch (loginError) {
       setError(
         loginError instanceof Error
@@ -45,10 +42,10 @@ function LoginPage({ onLogin }: LoginPageProps) {
           <span />
           <span />
         </div>
-        <p className="eyebrow">CONSOLE OPÉRATEUR <span>/</span> GRAND TUNIS</p>
+        <p className="eyebrow">ESPACE PLUVIA <span>/</span> GRAND TUNIS</p>
         <h1 id="login-title">Connexion</h1>
         <p className="login-description">
-          Connectez-vous pour accéder au tableau de surveillance Pluvia.
+          Connectez-vous pour accéder à votre espace Pluvia.
         </p>
 
         <form className="login-form" onSubmit={handleSubmit}>
@@ -86,9 +83,7 @@ function LoginPage({ onLogin }: LoginPageProps) {
           </button>
         </form>
 
-        <p className="login-access-note">
-          Accès réservé aux comptes autorité et administration.
-        </p>
+        <p className="login-access-note">Citoyens, autorités et administration.</p>
       </section>
 
       <footer className="login-footer">

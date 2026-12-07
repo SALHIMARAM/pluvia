@@ -3,6 +3,7 @@ import AlertsPanel from './features/console/AlertsPanel'
 import { login, type LoginResponse } from './api/auth'
 import { getSites, type SiteStatus } from './api/sites'
 import LoginPage from './app/LoginPage'
+import SmsSubscriptionPage from './app/SmsSubscriptionPage'
 import SitesMap from './features/console/SitesMap'
 import SiteHistory from './history/SiteHistory'
 import './App.css'
@@ -27,7 +28,7 @@ function App() {
   const [retryCount, setRetryCount] = useState(0)
 
   useEffect(() => {
-    if (!session) {
+    if (!session || session.role === 'citizen') {
       return
     }
 
@@ -66,10 +67,6 @@ function App() {
 
   async function handleLogin(email: string, password: string) {
     const result = await login(email, password)
-    if (result.role === 'citizen') {
-      return result
-    }
-
     setSession(result)
     return result
   }
@@ -80,6 +77,15 @@ function App() {
 
   if (!session) {
     return <LoginPage onLogin={handleLogin} />
+  }
+
+  if (session.role === 'citizen') {
+    return (
+      <SmsSubscriptionPage
+        accessToken={session.access_token}
+        onLogout={handleLogout}
+      />
+    )
   }
 
   return (
