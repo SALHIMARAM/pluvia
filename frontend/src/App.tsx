@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AlertsPanel from './features/console/AlertsPanel'
 import { login, type LoginResponse } from './api/auth'
 import { getSites, type SiteStatus } from './api/sites'
 import LoginPage from './app/LoginPage'
@@ -256,6 +257,13 @@ function App() {
             )}
           </section>
         </>
+      )}
+
+      {(session.role === 'authority' || session.role === 'admin') && (
+        <AlertsPanel
+          accessToken={session.access_token}
+          sites={sites}
+        />
       )}
 
       <footer className="dashboard-footer">
