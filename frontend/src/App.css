@@ -794,6 +794,69 @@ td {
   font-size: 9px;
 }
 
+.station-health {
+  display: grid;
+  gap: 5px;
+}
+
+.station-health-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.station-health-status > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.station-health-status.is-online {
+  color: #18845e;
+}
+
+.station-health-status.is-offline {
+  color: #c83f48;
+}
+
+.station-health-last-seen {
+  color: #9aa4b4;
+  font-size: 9px;
+}
+
+.station-health-loading,
+.station-health-error {
+  max-width: 190px;
+  margin: 0;
+  white-space: normal;
+}
+
+.station-health-loading {
+  color: #8993a5;
+  font-size: 10px;
+}
+
+.station-health-error {
+  display: grid;
+  gap: 5px;
+  color: #b8343e;
+  font-size: 9px;
+}
+
+.station-health-error button {
+  width: fit-content;
+  padding: 4px 7px;
+  border: 1px solid #e4e7ec;
+  border-radius: 4px;
+  background: #fff;
+  color: #53617b;
+  cursor: pointer;
+  font: inherit;
+}
+
 .risk-badge {
   display: inline-flex;
   align-items: center;
@@ -1038,6 +1101,13 @@ td {
 
 .alert-confidence {
   color: #8792a4;
+}
+
+.alert-release-reason,
+.alert-sms-sent {
+  margin: 8px 0 0;
+  color: #8792a4;
+  font-size: 10px;
 }
 
 .alert-action-error {

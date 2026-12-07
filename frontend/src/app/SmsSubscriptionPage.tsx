@@ -128,10 +128,22 @@ function SmsSubscriptionPage({ accessToken, onLogout }: SmsSubscriptionPageProps
             },
           }
         : current)
-      setFeedback({
-        type: 'success',
-        message: 'Votre désabonnement aux alertes SMS est enregistré.',
-      })
+      try {
+        const subscription = await getSmsSubscription(accessToken)
+        setState({ status: 'loaded', subscription })
+        setFeedback({
+          type: 'success',
+          message: 'Votre désabonnement aux alertes SMS est enregistré.',
+        })
+      } catch (refreshError) {
+        const message = refreshError instanceof Error
+          ? refreshError.message
+          : 'Une erreur inattendue empêche l’actualisation.'
+        setFeedback({
+          type: 'error',
+          message: `Désabonnement enregistré, mais impossible d’actualiser le statut : ${message}`,
+        })
+      }
     } catch (error) {
       setFeedback({
         type: 'error',

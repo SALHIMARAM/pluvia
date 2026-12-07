@@ -3,6 +3,7 @@ import {
   acknowledgeAlert,
   getAlerts,
   type AlertStatus,
+  type ReleaseReason,
   type SiteAlert,
 } from '../../api/alerts'
 import type { SiteStatus } from '../../api/sites'
@@ -31,6 +32,11 @@ const statusLabels: Record<AlertStatus, string> = {
   acknowledged: 'Acquittée',
   sent: 'Envoyée',
   dismissed: 'Clôturée',
+}
+
+const releaseReasonLabels: Record<ReleaseReason, string> = {
+  acknowledged: 'Après acquittement',
+  auto_timeout: 'Après expiration du délai',
 }
 
 function isAlertStatusFilter(value: string): value is AlertStatusFilter {
@@ -238,6 +244,19 @@ function AlertsPanel({ accessToken, sites }: AlertsPanelProps) {
                 {alert.confidence !== undefined && alert.confidence !== null && (
                   <p className="alert-confidence">
                     Confiance du risque : {Math.round(alert.confidence * 100)}%
+                  </p>
+                )}
+                {alert.release_reason && (
+                  <p className="alert-release-reason">
+                    Diffusion : {releaseReasonLabels[alert.release_reason]}
+                  </p>
+                )}
+                {alert.sms_sent_at && (
+                  <p className="alert-sms-sent">
+                    SMS envoyé le{' '}
+                    <time dateTime={alert.sms_sent_at}>
+                      {formatTimestamp(alert.sms_sent_at)}
+                    </time>
                   </p>
                 )}
 

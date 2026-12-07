@@ -5,6 +5,7 @@ import { getSites, type SiteStatus } from './api/sites'
 import LoginPage from './app/LoginPage'
 import SmsSubscriptionPage from './app/SmsSubscriptionPage'
 import SitesMap from './features/console/SitesMap'
+import StationHealth from './features/console/StationHealth'
 import SiteHistory from './history/SiteHistory'
 import './App.css'
 
@@ -214,6 +215,7 @@ function App() {
                       <th scope="col">Niveau d’eau</th>
                       <th scope="col">Hausse</th>
                       <th scope="col">Batterie</th>
+                      <th scope="col">Santé de la sonde</th>
                       <th scope="col">Dernière mesure</th>
                     </tr>
                   </thead>
@@ -257,6 +259,13 @@ function App() {
                           </span>
                         </td>
                         <td>
+                          <StationHealth
+                              siteId={site.site_id}
+                              siteName={site.name}
+                              accessToken={session.access_token}
+                          />
+                        </td>
+                        <td>
                           <span className="reading-time">
                             {site.reading_time
                               ? new Date(site.reading_time).toLocaleTimeString('fr-TN', {
@@ -283,7 +292,7 @@ function App() {
         </>
       )}
 
-      {(session.role === 'authority' || session.role === 'admin') && (
+      {session.role === 'authority' && (
         <AlertsPanel
           accessToken={session.access_token}
           sites={sites}
