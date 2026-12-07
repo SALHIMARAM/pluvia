@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import AlertsPanel from './features/console/AlertsPanel'
 import { login, type LoginResponse } from './api/auth'
 import { getSites, type SiteStatus } from './api/sites'
+import { useSiteEvents, type SiteRiskEvent } from './shared/hooks/useSiteEvents'
 import LoginPage from './app/LoginPage'
 import SmsSubscriptionPage from './app/SmsSubscriptionPage'
 import SitesMap from './features/console/SitesMap'
@@ -17,6 +18,7 @@ const riskLabels = {
 } as const
 
 const riskLevels = ['normal', 'watch', 'warning', 'critical'] as const
+const HEALTH_REFRESH_INTERVAL_MS = 15_000
 
 type SitesState =
   | { status: 'loading' }
@@ -28,6 +30,9 @@ function App() {
   const [sitesState, setSitesState] = useState<SitesState>({ status: 'loading' })
   const [retryCount, setRetryCount] = useState(0)
   const [selectedSiteId, setSelectedSiteId] = useState<number | null>(null)
+  const [healthRefreshKeys, setHealthRefreshKeys] = useState<Record<number, number>>({})
+  const siteIdsRef = useRef<Set<number>>(new Set())
+  const lastHealthRefreshRef = useRef<Map<number, number>>(new Map())
 
   const handleMapSiteSelect = useCallback((siteId: number) => {
     setSelectedSiteId(siteId)
@@ -66,6 +71,58 @@ function App() {
       isCurrentRequest = false
     }
   }, [session, retryCount])
+
+  useEffect(() => {
+    siteIdsRef.current = new Set(
+      sitesState.status === 'loaded'
+        ? sitesState.sites.map((site) => site.site_id)
+        : [],
+    )
+  }, [sitesState])
+
+  const handleSiteRiskEvent = useCallback((event: SiteRiskEvent) => {
+    if (!siteIdsRef.current.has(event.site_id)) {
+      return
+    }
+
+    setSitesState((current) => {
+      if (current.status !== 'loaded') {
+        return current
+      }
+
+      return {
+        status: 'loaded',
+        sites: current.sites.map((site) => site.site_id === event.site_id
+          ? {
+              ...site,
+              risk_level: event.level,
+              risk_confidence: event.confidence,
+              rate_of_rise: event.rate_of_rise,
+              probability: event.probability,
+            }
+          : site),
+      }
+    })
+
+    const now = Date.now()
+    const lastRefresh = lastHealthRefreshRef.current.get(event.site_id) ?? 0
+    if (now - lastRefresh >= HEALTH_REFRESH_INTERVAL_MS) {
+      lastHealthRefreshRef.current.set(event.site_id, now)
+      setHealthRefreshKeys((current) => ({
+        ...current,
+        [event.site_id]: (current[event.site_id] ?? 0) + 1,
+      }))
+    }
+  }, [])
+
+  const eventsEnabled =
+    session !== null &&
+    session.role !== 'citizen' &&
+    sitesState.status === 'loaded'
+  const {
+    connectionState: eventsConnectionState,
+    error: eventsError,
+  } = useSiteEvents(eventsEnabled, handleSiteRiskEvent)
 
   const sites = sitesState.status === 'loaded' ? sitesState.sites : []
   const riskCounts = Object.fromEntries(
@@ -122,13 +179,32 @@ function App() {
             État des points de mesure et niveaux de risque en temps réel.
           </p>
         </div>
-        <div className={`connection-status connection-${sitesState.status}`}>
-          <span />
-          {sitesState.status === 'loaded'
-            ? 'API connectée'
-            : sitesState.status === 'error'
-              ? 'API indisponible'
-              : 'Chargement des sites'}
+        <div className="connection-indicators">
+          <div className={`connection-status connection-${sitesState.status}`}>
+            <span />
+            {sitesState.status === 'loaded'
+              ? 'API connectée'
+              : sitesState.status === 'error'
+                ? 'API indisponible'
+                : 'Chargement des sites'}
+          </div>
+          {eventsEnabled && (
+            <p
+              className={`event-stream-status event-stream-${eventsConnectionState}${eventsError ? ' has-error' : ''}`}
+              role="status"
+            >
+              <span aria-hidden="true" />
+              {eventsError ?? (
+                eventsConnectionState === 'connected'
+                  ? 'Temps réel connecté'
+                  : eventsConnectionState === 'connecting'
+                    ? 'Connexion au flux temps réel…'
+                    : eventsConnectionState === 'reconnecting'
+                      ? 'Flux temps réel indisponible — reconnexion automatique'
+                      : 'Connexion au flux temps réel…'
+              )}
+            </p>
+          )}
         </div>
       </section>
 
@@ -263,6 +339,7 @@ function App() {
                               siteId={site.site_id}
                               siteName={site.name}
                               accessToken={session.access_token}
+                              refreshKey={healthRefreshKeys[site.site_id] ?? 0}
                           />
                         </td>
                         <td>

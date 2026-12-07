@@ -103,6 +103,7 @@ Live stream for the dashboard (SSE):
 python -m uvicorn sse_server:app --port 8001
 ```
 `GET http://localhost:8001/events` forwards every message of `risk/events`.
+The frontend connects to this URL by default; set `VITE_SSE_URL` to override it.
 
 ## MQTT topics
 

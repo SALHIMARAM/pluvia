@@ -5,6 +5,7 @@ interface StationHealthProps {
   siteId: number
   siteName: string
   accessToken: string
+  refreshKey: number
 }
 
 type HealthState =
@@ -19,7 +20,12 @@ function formatLastSeen(value: string) {
     : timestamp.toLocaleString('fr-TN', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-function StationHealth({ siteId, siteName, accessToken }: StationHealthProps) {
+function StationHealth({
+  siteId,
+  siteName,
+  accessToken,
+  refreshKey,
+}: StationHealthProps) {
   const [state, setState] = useState<HealthState>({ status: 'loading' })
   const [retryCount, setRetryCount] = useState(0)
 
@@ -52,7 +58,7 @@ function StationHealth({ siteId, siteName, accessToken }: StationHealthProps) {
       isCurrentRequest = false
       controller.abort()
     }
-  }, [accessToken, retryCount, siteId])
+  }, [accessToken, refreshKey, retryCount, siteId])
 
   if (state.status === 'loading') {
     return <p className="station-health-loading" role="status">Chargement…</p>
