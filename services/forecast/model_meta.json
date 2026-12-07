@@ -1,0 +1,60 @@
+{
+  "features": [
+    "level_frac",
+    "remaining_cm",
+    "rate5",
+    "rate10",
+    "accel",
+    "rain_now",
+    "rain_sum_15",
+    "rain_sum_30",
+    "rain_sum_60",
+    "rain_duty_30",
+    "eta_min",
+    "vulnerability"
+  ],
+  "threshold": 0.8822978138923645,
+  "horizon_min": 30,
+  "step_min": 5,
+  "trained_at": "2026-12-06T18:02:48+00:00",
+  "xgboost_version": "3.4.1",
+  "data": "SYNTHETIC storms (not real measurements)",
+  "metrics_row_level": {
+    "pr_auc": 0.759,
+    "precision": 0.553,
+    "recall": 0.869,
+    "threshold": 0.882
+  },
+  "metrics_event_level": [
+    {
+      "method": "XGBoost",
+      "floods": 65,
+      "detected": 65,
+      "detection_rate": 1.0,
+      "mean_lead_min": 30.8,
+      "safe_storms": 385,
+      "false_alarm_storms": 67,
+      "false_alarm_rate": 0.174
+    },
+    {
+      "method": "Rule: level >= 75% of critical",
+      "floods": 65,
+      "detected": 61,
+      "detection_rate": 0.938,
+      "mean_lead_min": 10.5,
+      "safe_storms": 385,
+      "false_alarm_storms": 61,
+      "false_alarm_rate": 0.158
+    },
+    {
+      "method": "Estimate: overflow in <= 30 min",
+      "floods": 65,
+      "detected": 65,
+      "detection_rate": 1.0,
+      "mean_lead_min": 35.5,
+      "safe_storms": 385,
+      "false_alarm_storms": 223,
+      "false_alarm_rate": 0.579
+    }
+  ]
+}
