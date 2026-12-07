@@ -100,3 +100,12 @@ Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token"
 - `GET /sms/subscription` (citizen only) returns the caller's status. `DELETE /sms/subscription` (citizen only) opts out, clears the stored SMS phone number for an active subscription, and records the opt-out time. Repeated opt-outs are safe.
 - Status shape: `{"enabled": true, "phone_masked": "+*******5678", "opted_in_at": "...", "opted_out_at": null}`. Errors: 401 unauthenticated, 403 non-citizen, 422 invalid E.164 number or missing/false consent.
 - These endpoints record preferences only and do not send SMS. Delivery must only target users with `sms_opt_in = true`.
+
+### Alerts and SMS (Part 2)
+- The alert service reads `risk_states` (newest row per site, ignored when older than 30 minutes) and writes `alerts` and `sms_log`. Run: `cd services/alerts`, activate the venv, `python main.py`.
+- Alert lifecycle: `pending` -> `acknowledged` (an authority, via `POST /alerts/{id}/ack`) -> `sent` (released: one `sms_log` row per recipient). `dismissed` means it expired, or the site went back to normal.
+- A confirmed `critical` alert nobody acknowledges is sent automatically after the countdown (`ALERT_COUNTDOWN_SECONDS`, default 300). Watch and warning alerts need an acknowledgement.
+- `needs_verification = true`: the risk confidence was low or missing (below `ALERT_MIN_CONFIDENCE`, default 0.6). It is never sent automatically. Acknowledging it means "verified on site" and releases the public SMS.
+- New alert fields: `confidence`, `needs_verification`, `release_reason` (`acknowledged` or `auto_timeout`). `GET /alerts` should return them.
+- Recipients: users with a phone and the role `authority` or `admin`, plus citizens listed in `subscriptions` for the site. Phone numbers are normalised to +E.164 (8-digit numbers are read as +216).
+- `risk_states` must be written by the risk engine with a `confidence` on every evaluation (or at least every level change).
