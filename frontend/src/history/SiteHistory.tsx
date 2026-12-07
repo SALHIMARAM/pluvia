@@ -6,6 +6,8 @@ import { getSiteReadings, type SiteReading } from '../api/readings'
 interface SiteHistoryProps {
   sites: SiteStatus[]
   accessToken: LoginResponse['access_token']
+  selectedSiteId: number
+  onSiteSelect: (siteId: number) => void
 }
 
 type ReadingsState =
@@ -31,8 +33,12 @@ function formatTime(value: string) {
   })
 }
 
-function SiteHistory({ sites, accessToken }: SiteHistoryProps) {
-  const [selectedSiteId, setSelectedSiteId] = useState(sites[0]?.site_id ?? 0)
+function SiteHistory({
+  sites,
+  accessToken,
+  selectedSiteId,
+  onSiteSelect,
+}: SiteHistoryProps) {
   const [retryCount, setRetryCount] = useState(0)
   const [readingsState, setReadingsState] = useState<ReadingsState>({
     status: 'loading',
@@ -110,7 +116,11 @@ function SiteHistory({ sites, accessToken }: SiteHistoryProps) {
   ])]
 
   return (
-    <section className="history-section" aria-labelledby="history-heading">
+    <section
+      className="history-section"
+      id="site-history"
+      aria-labelledby="history-heading"
+    >
       <header className="history-heading">
         <div>
           <h2 id="history-heading">Historique des mesures</h2>
@@ -120,7 +130,7 @@ function SiteHistory({ sites, accessToken }: SiteHistoryProps) {
           <span>Site</span>
           <select
             value={selectedSiteId}
-            onChange={(event) => setSelectedSiteId(Number(event.target.value))}
+            onChange={(event) => onSiteSelect(Number(event.target.value))}
           >
             {sites.map((site) => (
               <option key={site.site_id} value={site.site_id}>{site.name}</option>

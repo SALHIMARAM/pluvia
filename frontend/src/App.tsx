@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import AlertsPanel from './features/console/AlertsPanel'
 import { login, type LoginResponse } from './api/auth'
 import { getSites, type SiteStatus } from './api/sites'
@@ -26,6 +26,15 @@ function App() {
   const [session, setSession] = useState<LoginResponse | null>(null)
   const [sitesState, setSitesState] = useState<SitesState>({ status: 'loading' })
   const [retryCount, setRetryCount] = useState(0)
+  const [selectedSiteId, setSelectedSiteId] = useState<number | null>(null)
+
+  const handleMapSiteSelect = useCallback((siteId: number) => {
+    setSelectedSiteId(siteId)
+    document.getElementById('site-history')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }, [])
 
   useEffect(() => {
     if (!session || session.role === 'citizen') {
@@ -73,6 +82,7 @@ function App() {
 
   function handleLogout() {
     setSession(null)
+    setSelectedSiteId(null)
   }
 
   if (!session) {
@@ -167,14 +177,22 @@ function App() {
                   ))}
                 </ul>
               </div>
-              <SitesMap sites={sites} />
+              <SitesMap
+                sites={sites}
+                onSiteSelect={handleMapSiteSelect}
+              />
             </section>
           ) : (
             <p className="data-state">Aucun site n’est retourné par l’API.</p>
           )}
 
           {sites.length > 0 && (
-            <SiteHistory sites={sites} accessToken={session.access_token} />
+            <SiteHistory
+              sites={sites}
+              accessToken={session.access_token}
+              selectedSiteId={selectedSiteId ?? sites[0]?.site_id ?? 0}
+              onSiteSelect={setSelectedSiteId}
+            />
           )}
 
           <section className="sites-section" aria-labelledby="sites-heading">

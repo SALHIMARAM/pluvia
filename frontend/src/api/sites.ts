@@ -18,6 +18,9 @@ export interface SiteStatus {
   probability: number | null
 }
 
+type SiteStatusResponse = Omit<SiteStatus, 'battery_v' | 'reading_confidence'> &
+  Partial<Pick<SiteStatus, 'battery_v' | 'reading_confidence'>>
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -35,7 +38,7 @@ function isRiskLevel(value: unknown): value is RiskLevel {
   )
 }
 
-function isSiteStatus(value: unknown): value is SiteStatus {
+function isSiteStatus(value: unknown): value is SiteStatusResponse {
   if (!isRecord(value)) {
     return false
   }
@@ -50,8 +53,9 @@ function isSiteStatus(value: unknown): value is SiteStatus {
     isNullableNumber(value.h_crit_cm) &&
     (typeof value.reading_time === 'string' || value.reading_time === null) &&
     isNullableNumber(value.water_level_cm) &&
-    isNullableNumber(value.battery_v) &&
-    isNullableNumber(value.reading_confidence) &&
+    (value.battery_v === undefined || isNullableNumber(value.battery_v)) &&
+    (value.reading_confidence === undefined ||
+      isNullableNumber(value.reading_confidence)) &&
     (value.risk_level === null || isRiskLevel(value.risk_level)) &&
     isNullableNumber(value.risk_confidence) &&
     isNullableNumber(value.rate_of_rise) &&
@@ -83,5 +87,9 @@ export async function getSites(): Promise<SiteStatus[]> {
     throw new Error('La réponse de l’API pour les sites est invalide.')
   }
 
-  return result
+  return result.map((site) => ({
+    ...site,
+    battery_v: site.battery_v ?? null,
+    reading_confidence: site.reading_confidence ?? null,
+  }))
 }

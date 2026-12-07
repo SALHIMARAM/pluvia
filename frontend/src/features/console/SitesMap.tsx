@@ -12,9 +12,10 @@ const riskLabels = {
 
 interface SitesMapProps {
   sites: SiteStatus[]
+  onSiteSelect: (siteId: number) => void
 }
 
-function SitesMap({ sites }: SitesMapProps) {
+function SitesMap({ sites, onSiteSelect }: SitesMapProps) {
   const mapElement = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -61,6 +62,7 @@ function SitesMap({ sites }: SitesMapProps) {
       popup.append(name, risk, waterLevel)
 
       marker.bindPopup(popup)
+      marker.on('click', () => onSiteSelect(site.site_id))
       markers.addLayer(marker)
     })
 
@@ -73,7 +75,7 @@ function SitesMap({ sites }: SitesMapProps) {
     return () => {
       map.remove()
     }
-  }, [sites])
+  }, [onSiteSelect, sites])
 
   return <div className="sites-map" ref={mapElement} aria-label="Carte des sites surveillés" />
 }
