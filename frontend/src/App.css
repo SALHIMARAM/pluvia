@@ -631,6 +631,110 @@
   outline-offset: 1px;
 }
 
+.site-forecast-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 21px 12px;
+  padding: 12px 15px;
+  border: 1px solid #e4edf5;
+  border-radius: 8px;
+  background: #f7fbff;
+}
+
+.site-forecast-copy {
+  min-width: 0;
+}
+
+.site-forecast-copy h3,
+.site-forecast-error h3,
+.site-forecast-loading h3 {
+  margin: 0;
+  color: #26334b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.site-forecast-copy p,
+.site-forecast-error p,
+.site-forecast-loading p {
+  margin: 4px 0 0;
+  color: #77849a;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.site-forecast-copy small {
+  display: block;
+  margin-top: 5px;
+  color: #9aa4b4;
+  font-size: 9px;
+}
+
+.site-forecast-copy .site-forecast-caveat {
+  color: #947039;
+}
+
+.site-forecast-result {
+  display: grid;
+  flex-shrink: 0;
+  justify-items: center;
+  gap: 3px;
+  min-width: 112px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: #edf2f7;
+  color: #53617b;
+  text-align: center;
+}
+
+.site-forecast-result strong {
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.site-forecast-result span {
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.site-forecast-result.is-flood_likely {
+  background: #fff0ef;
+  color: #b8343e;
+}
+
+.site-forecast-result.is-no_flood_expected {
+  background: #eaf7f1;
+  color: #18845e;
+}
+
+.site-forecast-result.is-insufficient_data {
+  background: #f1f3f6;
+  color: #69758b;
+}
+
+.site-forecast-loading,
+.site-forecast-error {
+  min-height: 58px;
+}
+
+.site-forecast-error {
+  color: #a9353e;
+}
+
+.site-forecast-error button {
+  flex-shrink: 0;
+  padding: 7px 10px;
+  border: 1px solid #e3e7ed;
+  border-radius: 6px;
+  background: #fff;
+  color: #40506a;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+}
+
 .history-chart-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1287,6 +1391,12 @@ td {
     max-width: 70%;
   }
 
+  .site-forecast-card {
+    margin-right: 14px;
+    margin-left: 14px;
+    padding: 11px 12px;
+  }
+
   .alerts-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -1344,6 +1454,20 @@ td {
   .summary-card {
     min-height: 108px;
     padding: 14px;
+  }
+
+  .site-forecast-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .site-forecast-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    text-align: left;
   }
 
   .login-page {

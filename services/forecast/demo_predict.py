@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from predict import try_load
 
-model = try_load(".")
+model = try_load()
 if model is None:
     raise SystemExit("No model yet: run  python train.py  first")
 

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from db import Database, get_db
+from forecasting import load_forecast_model
 from security import require_roles
 
 router = APIRouter(prefix="/sites", tags=["sites"])
@@ -77,3 +78,52 @@ def site_health(site_id: int, db: Database = Depends(get_db)):
         and datetime.now(timezone.utc) - last_seen <= timedelta(minutes=ONLINE_MINUTES)
     )
     return row
+
+
+@router.get("/{site_id}/forecast", dependencies=[Depends(staff)])
+def site_forecast(site_id: int, db: Database = Depends(get_db)):
+    site = db.one(
+        "SELECT id, h_crit_cm, vulnerability FROM sites WHERE id = :site_id",
+        site_id=site_id,
+    )
+    if site is None:
+        raise HTTPException(404, "Site not found")
+    if site["vulnerability"] is None:
+        raise HTTPException(500, "Site is missing its vulnerability setting")
+
+    readings = db.query(
+        """SELECT time, water_level_cm, rain_analog, rain_digital
+           FROM readings
+           WHERE site_id = :site_id
+           ORDER BY time DESC
+           LIMIT 100""",
+        site_id=site_id,
+    )
+    model = load_forecast_model()
+    if model is None:
+        raise HTTPException(503, "Forecast model or its dependencies are unavailable")
+
+    prediction = model.predict(
+        readings,
+        h_crit=site["h_crit_cm"],
+        vulnerability=site["vulnerability"],
+    )
+    generated_at = datetime.now(timezone.utc).isoformat()
+    if prediction is None:
+        return {
+            "site_id": site_id,
+            "probability": None,
+            "predicted_label": "insufficient_data",
+            "generated_at": generated_at,
+            "horizon_min": model.horizon_min,
+        }
+
+    return {
+        "site_id": site_id,
+        "probability": prediction["probability"],
+        "predicted_label": (
+            "flood_likely" if prediction["alert"] else "no_flood_expected"
+        ),
+        "generated_at": generated_at,
+        "horizon_min": prediction["horizon_min"],
+    }

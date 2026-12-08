@@ -8,7 +8,10 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
-from features import FEATURES, STEP_MIN, WARMUP_STEPS, build_features
+if __package__:
+    from .features import FEATURES, STEP_MIN, WARMUP_STEPS, build_features
+else:
+    from features import FEATURES, STEP_MIN, WARMUP_STEPS, build_features
 
 log = logging.getLogger("forecast")
 
@@ -39,8 +42,8 @@ def to_grid(readings):
 
 
 class ForecastModel:
-    def __init__(self, model_dir="."):
-        d = Path(model_dir)
+    def __init__(self, model_dir=None):
+        d = Path(model_dir) if model_dir is not None else Path(__file__).resolve().parent
         with open(d / "model_meta.json", encoding="utf-8") as f:
             self.meta = json.load(f)
         if self.meta["features"] != FEATURES:
@@ -66,7 +69,7 @@ class ForecastModel:
         return {"probability": round(p, 4), "alert": p >= self.threshold, "horizon_min": self.horizon_min}
 
 
-def try_load(model_dir="."):
+def try_load(model_dir=None):
     """None when the model is missing or broken: the caller then runs on the rules only."""
     try:
         return ForecastModel(model_dir)

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { LoginResponse } from '../api/auth'
 import type { SiteStatus } from '../api/sites'
 import { getSiteReadings, type SiteReading } from '../api/readings'
+import SiteForecast from '../features/console/SiteForecast'
 
 interface SiteHistoryProps {
   sites: SiteStatus[]
@@ -138,6 +139,8 @@ function SiteHistory({
           </select>
         </label>
       </header>
+
+      <SiteForecast siteId={selectedSiteId} accessToken={accessToken} />
 
       <div className="history-chart-legend">
         <span><i className="history-line-key" />Niveau d’eau (cm)</span>

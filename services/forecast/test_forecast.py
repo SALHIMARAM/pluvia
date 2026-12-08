@@ -136,6 +136,13 @@ def test_training_saves_model_and_metadata(model):
     assert len(m.meta["metrics_event_level"]) == 3
 
 
+def test_default_model_path_is_relative_to_predict_module(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    model = ForecastModel()
+
+    assert model.horizon_min == 30
+
+
 def test_flood_scene_scores_higher_than_calm_scene(model):
     m, _ = model
     rising = readings([20.0 + 8 * i for i in range(13)], rain_analog=900)   # fast rise under heavy rain
