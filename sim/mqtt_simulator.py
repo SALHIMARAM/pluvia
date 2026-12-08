@@ -171,6 +171,7 @@ def publish_messages(
     client_id: Optional[str] = None,
     interval: float = 0.5,
 ) -> None:
+    import paho.mqtt as paho_mqtt
     import paho.mqtt.client as mqtt
 
     if not 1 <= port <= 65535:
@@ -197,7 +198,7 @@ def publish_messages(
             print(f"published {message['device_id']} at {message['ts']} to {TOPIC_RAW}")
             if index + 1 < len(messages):
                 time.sleep(interval)
-    except mqtt.MQTTException as exc:
+    except (OSError, paho_mqtt.MQTTException) as exc:
         raise RuntimeError(f"MQTT connection or publish failed: {exc}") from exc
     finally:
         if connected:

@@ -106,6 +106,24 @@ def test_dry_run_prints_json_without_creating_mqtt_connection(monkeypatch, capsy
     assert all(message["device_id"] == "sim-test-unit" for message in output)
 
 
+def test_mqtt_connection_refusal_raises_clean_error(monkeypatch):
+    mqtt = pytest.importorskip("paho.mqtt.client")
+
+    class RefusingClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def connect(self, *args, **kwargs):
+            raise ConnectionRefusedError("connection refused")
+
+    monkeypatch.setattr(mqtt, "Client", RefusingClient)
+
+    with pytest.raises(RuntimeError, match="MQTT connection or publish failed: connection refused") as exc:
+        publish_messages([], host="localhost", port=1883)
+
+    assert isinstance(exc.value.__cause__, ConnectionRefusedError)
+
+
 def test_mqtt_broker_round_trip_uses_raw_topic_and_cleans_up_subscriber():
     mqtt = pytest.importorskip("paho.mqtt.client")
     host = os.getenv("MQTT_TEST_HOST", os.getenv("MQTT_HOST", "localhost"))
