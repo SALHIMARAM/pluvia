@@ -15,10 +15,19 @@ CLEAN = "DELETE FROM readings WHERE device_id = 'node-08' AND time = :ts"
 @pytest.fixture
 def conn():
     c = db.Database()
-    c.execute(CLEAN, ts=TS)
-    yield c
-    c.execute(CLEAN, ts=TS)
-    c.close()
+    original_last_seen = c.one(
+        "SELECT last_seen FROM devices WHERE device_id = 'node-08'"
+    )["last_seen"]
+    try:
+        c.execute(CLEAN, ts=TS)
+        yield c
+    finally:
+        c.execute(CLEAN, ts=TS)
+        c.execute(
+            "UPDATE devices SET last_seen = :last_seen WHERE device_id = 'node-08'",
+            last_seen=original_last_seen,
+        )
+        c.close()
 
 
 def test_good_reading_is_saved_with_level(conn):

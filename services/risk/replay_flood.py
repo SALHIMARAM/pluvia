@@ -1,8 +1,7 @@
 """Replays one flash flood on a site with simulated timestamps (5 minutes apart), to try the risk engine.
 
-This is NOT the full node simulator (a separate task): it only sends one scenario to uplink/raw.
-send_test.py cannot be used for the risk engine because it sends one message per second with real time
-stamps, which looks like an impossible 700 cm/min rise (the engine rightly rejects it).
+The reusable CLI sensor simulator lives at sim/mqtt_simulator.py. This script remains as a focused
+compatibility entry point for the original risk replay workflow.
 
 Start ingestion.py and risk_service.py first, then, from services/risk:
     python replay_flood.py --scenario flood     # rain, rise to critical, recession
@@ -13,42 +12,16 @@ first one two hours earlier.
 """
 import argparse
 import json
+import sys
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-# (minute, water level in cm): the water is flat, rises to 170 cm and goes back down
-FLOOD = [(0, 5), (15, 5), (20, 20), (25, 38), (30, 62), (35, 92), (40, 122), (45, 155), (50, 170),
-         (55, 162), (60, 142), (65, 118), (70, 95), (75, 72), (80, 50), (85, 35), (90, 22), (95, 12),
-         (100, 8), (120, 5)]
-STEP_MIN = 5
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-
-def level_at(minute):
-    for (m0, l0), (m1, l1) in zip(FLOOD, FLOOD[1:]):
-        if m0 <= minute <= m1:
-            return l0 + (l1 - l0) * (minute - m0) / (m1 - m0)
-
-
-def build(scenario, device, mount, start):
-    for minute in range(0, FLOOD[-1][0] + 1, STEP_MIN):
-        level = level_at(minute)
-        raining = 10 <= minute <= 60
-        distance, flags = mount - level, 0
-        if scenario == "fault":
-            if minute == 25:
-                distance = 30                       # one wild reading (looks like 270 cm of water)
-            if 40 <= minute <= 60:
-                distance, flags = 0, 1              # node reports a sensor fault
-        yield {
-            "device_id": device,
-            "ts": (start + timedelta(minutes=minute)).isoformat(),
-            "water_distance_cm": round(distance, 1),
-            "temp_c": 14.0,
-            "battery_v": 3.8,
-            "rain_digital": raining,
-            "rain_analog": 750 if raining else 30,
-            "status_flags": flags,
-        }
+from sim.scenarios import FLOOD, STEP_MIN, build, level_at
 
 
 def main():

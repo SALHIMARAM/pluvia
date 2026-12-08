@@ -115,6 +115,54 @@ The frontend connects to this URL by default; set `VITE_SSE_URL` to override it.
 
 Payload fields are described in `CONTRACTS.md`. Water level is computed as `mounting_height_cm - water_distance_cm`.
 
+### Sensor simulator
+
+From the repository root, run the reusable CLI simulator:
+
+```powershell
+python -m sim.mqtt_simulator --dry-run --scenario normal --count 3
+python -m sim.mqtt_simulator --scenario flood --device-id node-01
+python -m sim.mqtt_simulator --scenario fault --duration 3600 --interval 0.2
+```
+
+The `normal`, `flood` and `fault` scenarios publish contract-compliant JSON to `uplink/raw`.
+`--dry-run` prints JSON without connecting to MQTT. Set `--device-id`, `--seed`, either
+`--count` or `--duration` (simulated seconds), and `--interval` (publish delay; `--cadence`
+is an alias). Normal samples use `--timestamp-cadence` seconds between timestamps; flood
+and fault samples retain the fixed 25-reading, five-minute replay profile. Broker settings are read from
+`MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME` and `MQTT_PASSWORD` in the environment or root
+`.env`, and can be overridden with the corresponding `--mqtt-*` options.
+
+The optional broker integration test uses a unique `sim-test-<uuid>` device ID and removes
+its MQTT subscriber on teardown; it does not register a database device or write readings.
+
+### C3 read-endpoint load test
+
+The k6 script in `tests\k6\read_endpoints.js` exercises only `GET /sites`,
+`GET /sites/{id}/readings`, `GET /sites/{id}/health`, and `GET /alerts`. It runs a
+constant number of virtual users (`VUS`, default 10) for `DURATION` (default `1m`),
+with thresholds of p95 < 500 ms, p99 < 1 s, fewer than 1% failed requests, and over
+99% successful checks. Authentication is performed once in k6 setup, not on each
+iteration; supplying `TOKEN` skips login. The repeated load contains only read requests.
+
+Start the API and database, then from the repository root in PowerShell:
+
+```powershell
+$env:BASE_URL = "http://localhost:8000"
+$env:TEST_USER_EMAIL = "authority@pluvia.test"
+$env:TEST_USER_PASSWORD = "Test1234!"
+$env:SITE_ID = "1"
+$env:VUS = "10"
+$env:DURATION = "1m"
+k6 run tests\k6\read_endpoints.js
+```
+
+Use an authority token in `$env:TOKEN` instead of the email and password if preferred.
+The account must be an authority because `/alerts` is authority-only; `SITE_ID` must
+refer to a site with a device. `BASE_URL`, `SITE_ID`, `VUS`, and `DURATION` are
+configurable for other local environments. **k6 is not installed or available on PATH
+in the current environment**, so the load script could not be executed here.
+
 ## Database
 
 Tables: `users`, `sites`, `thresholds`, `devices`, `readings`, `risk_states`, `alerts`, `message_templates`, `reports`.
@@ -133,6 +181,12 @@ docker compose logs db --tail 30   database logs
 docker compose down                stop (data is kept)
 docker compose down -v             stop AND delete all data (re-runs db/init)
 ```
+
+Run every service's pytest suite using its own `venv`:
+```
+.\scripts\run-pytest.ps1
+```
+Create each service environment and install its `requirements.txt` before running the script.
 
 Apply the report/device indexes to an existing database (no reset):
 ```

@@ -43,24 +43,26 @@ def cleanup(db):
 def world(db):
     """A test site, an authority, a subscribed citizen, a citizen who did NOT subscribe, a subscribed citizen
     with a broken phone number."""
-    cleanup(db)
-    site = db.one("INSERT INTO sites (name, lat, lon, mounting_height_cm, h_crit_cm) "
-                  "VALUES ('TEST-Alert site', 36.8, 10.2, 300, 150) RETURNING id")["id"]
+    try:
+        cleanup(db)
+        site = db.one("INSERT INTO sites (name, lat, lon, mounting_height_cm, h_crit_cm) "
+                      "VALUES ('TEST-Alert site', 36.8, 10.2, 300, 150) RETURNING id")["id"]
 
-    def user(name, role, phone):
-        return db.one("INSERT INTO users (email, password_hash, role, phone) VALUES (:e, 'x', :r, :p) RETURNING id",
-                      e=f"test-{name}@alerts.test", r=role, p=phone)["id"]
+        def user(name, role, phone):
+            return db.one("INSERT INTO users (email, password_hash, role, phone) VALUES (:e, 'x', :r, :p) RETURNING id",
+                          e=f"test-{name}@alerts.test", r=role, p=phone)["id"]
 
-    users = {
-        "authority": user("authority", "authority", PHONES["authority"]),
-        "subscriber": user("subscriber", "citizen", PHONES["subscriber"]),
-        "stranger": user("stranger", "citizen", PHONES["stranger"]),
-        "broken": user("broken", "citizen", BAD_PHONE),
-    }
-    for name in ("subscriber", "broken"):
-        db.execute("INSERT INTO subscriptions (user_id, site_id) VALUES (:u, :s)", u=users[name], s=site)
-    yield {"site": site, "users": users}
-    cleanup(db)
+        users = {
+            "authority": user("authority", "authority", PHONES["authority"]),
+            "subscriber": user("subscriber", "citizen", PHONES["subscriber"]),
+            "stranger": user("stranger", "citizen", PHONES["stranger"]),
+            "broken": user("broken", "citizen", BAD_PHONE),
+        }
+        for name in ("subscriber", "broken"):
+            db.execute("INSERT INTO subscriptions (user_id, site_id) VALUES (:u, :s)", u=users[name], s=site)
+        yield {"site": site, "users": users}
+    finally:
+        cleanup(db)
 
 
 # ---------- small helpers used by the flow tests ----------
