@@ -163,9 +163,36 @@ def test_acknowledged_alert_is_released_to_the_right_people(db, s, world):
     rows = queued_phones(db, alert_id)
     assert rows[PHONES["authority"]]["status"] == "pending"
     assert rows[PHONES["subscriber"]]["status"] == "pending"
-    assert PHONES["stranger"] not in rows                       # did not subscribe to this site
+    assert PHONES["everywhere"] in rows                         # opted in and picked no site: every site
+    assert PHONES["stranger"] not in rows                       # never opted in
+    assert PHONES["elsewhere"] not in rows                      # opted in, but only for another site
+    assert PHONES["withdrawn"] not in rows                      # picked this site, then opted out
     assert rows[BAD_PHONE]["status"] == "failed" and rows[BAD_PHONE]["last_error"] == "invalid phone number"
     assert rows[PHONES["subscriber"]]["body"] == a["message"]
+
+
+def test_recipients_follow_the_opt_in_rules(db, world):
+    from dispatcher import recipients
+    site, other = world["site"], db.one("SELECT id FROM sites WHERE name = 'TEST-Other site'")["id"]
+    phones = lambda sid: {r["phone"] for r in recipients(db, sid)}
+    here = phones(site)
+    assert {PHONES["authority"], PHONES["subscriber"], PHONES["everywhere"]} <= here
+    assert not here & {PHONES["stranger"], PHONES["elsewhere"], PHONES["withdrawn"]}
+    there = phones(other)
+    assert {PHONES["authority"], PHONES["everywhere"], PHONES["elsewhere"]} <= there
+    assert not there & {PHONES["subscriber"], PHONES["stranger"], PHONES["withdrawn"]}
+
+
+def test_a_citizen_who_opts_out_stops_receiving_sms(db, world):
+    from dispatcher import recipients
+    assert PHONES["subscriber"] in {r["phone"] for r in recipients(db, world["site"])}
+    db.execute("UPDATE users SET sms_opt_in = FALSE, sms_opt_out_at = now() WHERE id = :u", u=world["users"]["subscriber"])
+    assert PHONES["subscriber"] not in {r["phone"] for r in recipients(db, world["site"])}
+
+
+def test_staff_do_not_need_to_opt_in(db, world):
+    from dispatcher import recipients
+    assert PHONES["authority"] in {r["phone"] for r in recipients(db, world["site"])}
 
 
 def test_an_alert_is_released_only_once(db, s, world):

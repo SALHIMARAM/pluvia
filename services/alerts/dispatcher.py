@@ -10,13 +10,19 @@ log = logging.getLogger("sms")
 
 
 def recipients(db, site_id):
-    """Authority and admin users with a phone, plus the citizens subscribed to this site."""
+    """Who gets the SMS of an alert at this site.
+
+    - authority and admin users with a phone: always;
+    - citizens with a phone who opted in (users.sms_opt_in, set by the SMS subscription endpoint).
+      A citizen who also picked some sites (table subscriptions) only gets those sites; one who picked
+      none gets every site. Opting out (sms_opt_in = false) always wins."""
     return db.query(
         """SELECT u.id, u.phone FROM users u
            WHERE u.phone IS NOT NULL AND btrim(u.phone) <> ''
              AND (u.role IN ('authority', 'admin')
-                  OR (u.role = 'citizen' AND EXISTS
-                      (SELECT 1 FROM subscriptions sub WHERE sub.user_id = u.id AND sub.site_id = :site)))
+                  OR (u.role = 'citizen' AND u.sms_opt_in
+                      AND (EXISTS (SELECT 1 FROM subscriptions s WHERE s.user_id = u.id AND s.site_id = :site)
+                           OR NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.user_id = u.id))))
            ORDER BY u.id""",
         site=site_id)
 
