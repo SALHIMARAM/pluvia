@@ -1,4 +1,4 @@
-﻿# Pluvia: Contracts (change only after telling the group)
+# Pluvia: Contracts (change only after telling the group)
 
 ## MQTT (broker: localhost:1883)
 | Topic | Published by | Read by |
@@ -107,5 +107,5 @@ Shapes: `POST /auth/login` body `{"email", "password"}` returns `{"access_token"
 - A confirmed `critical` alert nobody acknowledges is sent automatically after the countdown (`ALERT_COUNTDOWN_SECONDS`, default 300). Watch and warning alerts need an acknowledgement.
 - `needs_verification = true`: the risk confidence was low or missing (below `ALERT_MIN_CONFIDENCE`, default 0.6). It is never sent automatically. Acknowledging it means "verified on site" and releases the public SMS.
 - New alert fields: `confidence`, `needs_verification`, `release_reason` (`acknowledged` or `auto_timeout`). `GET /alerts` should return them.
-- Recipients: users with a phone and the role `authority` or `admin`, plus citizens listed in `subscriptions` for the site. Phone numbers are normalised to +E.164 (8-digit numbers are read as +216).
+- Recipients: users with a phone and the role `authority` or `admin`, plus citizens who opted in (`users.sms_opt_in`, set by the SMS subscription endpoint). A citizen who also picked sites in `subscriptions` gets only those sites, one who picked none gets every site. Opting out always wins. Phone numbers are normalised to +E.164 (8-digit numbers are read as +216).
 - `risk_states` must be written by the risk engine with a `confidence` on every evaluation (or at least every level change).
