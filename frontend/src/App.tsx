@@ -12,9 +12,9 @@ import './App.css'
 
 const riskLabels = {
   normal: 'Normal',
-  watch: 'Vigilance',
-  warning: 'Alerte',
-  critical: 'Critique',
+  watch: 'Watch',
+  warning: 'Warning',
+  critical: 'Critical',
 } as const
 
 const riskLevels = ['normal', 'watch', 'warning', 'critical'] as const
@@ -159,34 +159,42 @@ function App() {
   return (
     <main className="dashboard">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Pluvia, accueil">
-          <span className="brand-mark" aria-hidden="true">P</span>
-          <span>pluvia<span className="brand-period">.</span></span>
+        <a className="brand" href="/" aria-label="Pluvia Sense, accueil">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" style={{ marginRight: '8px' }}>
+            <defs>
+              <linearGradient id="pluviaDrop" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#38bdf8" />
+                <stop offset="100%" stopColor="#1d4ed8" />
+              </linearGradient>
+            </defs>
+            <path d="M16 3 C16 3 7 14 7 20 a9 9 0 0 0 18 0 C25 14 16 3 16 3 Z" fill="url(#pluviaDrop)" />
+          </svg>
+          <span>PLUVIA <span style={{ color: '#0284c7' }}>SENSE</span></span>
         </a>
         <div className="topbar-right">
           <span className="user-role">{session.role}</span>
           <button className="logout-button" type="button" onClick={handleLogout}>
-            Déconnexion
+            Sign out
           </button>
         </div>
       </header>
 
       <section className="page-heading" aria-labelledby="page-title">
         <div>
-          <p className="eyebrow">CONSOLE OPÉRATEUR <span>/</span> GRAND TUNIS</p>
-          <h1 id="page-title">Surveillance des sites</h1>
+          <p className="eyebrow">OPERATOR CONSOLE <span>/</span> GREATER TUNIS</p>
+          <h1 id="page-title">Site Monitoring</h1>
           <p className="page-description">
-            État des points de mesure et niveaux de risque en temps réel.
+            Real-time station status and flood risk levels.
           </p>
         </div>
         <div className="connection-indicators">
           <div className={`connection-status connection-${sitesState.status}`}>
             <span />
             {sitesState.status === 'loaded'
-              ? 'API connectée'
+              ? 'API connected'
               : sitesState.status === 'error'
-                ? 'API indisponible'
-                : 'Chargement des sites'}
+                ? 'API unavailable'
+                : 'Loading sites'}
           </div>
           {eventsEnabled && (
             <p
@@ -196,12 +204,12 @@ function App() {
               <span aria-hidden="true" />
               {eventsError ?? (
                 eventsConnectionState === 'connected'
-                  ? 'Temps réel connecté'
+                  ? 'Live stream connected'
                   : eventsConnectionState === 'connecting'
-                    ? 'Connexion au flux temps réel…'
+                    ? 'Connecting to live stream…'
                     : eventsConnectionState === 'reconnecting'
-                      ? 'Flux temps réel indisponible — reconnexion automatique'
-                      : 'Connexion au flux temps réel…'
+                      ? 'Live stream unavailable — reconnecting'
+                      : 'Connecting to live stream…'
               )}
             </p>
           )}
@@ -223,16 +231,16 @@ function App() {
         <>
           <section className="summary-grid" aria-label="Résumé des risques">
             <article className="summary-card">
-              <span className="summary-label">Sites surveillés</span>
+              <span className="summary-label">Monitored Sites</span>
               <strong>{sites.length.toString().padStart(2, '0')}</strong>
-              <span className="summary-foot">dans le Grand Tunis</span>
+              <span className="summary-foot">in Greater Tunis</span>
             </article>
             {riskLevels.map((level) => (
               <article className={`summary-card summary-${level}`} key={level}>
                 <span className="summary-label">{riskLabels[level]}</span>
                 <strong>{riskCounts[level]}</strong>
                 <span className="summary-foot">{
-                  level === 'normal' ? 'aucune action requise' : 'site(s) concerné(s)'
+                  level === 'normal' ? 'no action required' : 'affected site(s)'
                 }</span>
               </article>
             ))}
@@ -242,8 +250,8 @@ function App() {
             <section className="map-section" aria-labelledby="map-heading">
               <div className="map-heading">
                 <div>
-                  <h2 id="map-heading">Carte des sites</h2>
-                  <p>Emplacement et niveau de risque de chaque station</p>
+                  <h2 id="map-heading">Sites Map</h2>
+                  <p>Station locations and current flood risk levels</p>
                 </div>
                 <ul className="map-legend" aria-label="Légende des risques">
                   {riskLevels.map((level) => (

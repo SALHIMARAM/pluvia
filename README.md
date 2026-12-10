@@ -31,7 +31,7 @@ Dashboard (planned) <-- REST API (A3) + live SSE stream (A2)
 ## Repository structure
 
 ```
-docker-compose.yml        MQTT broker + database
+docker-compose.yml        Dashboard, API, SSE, MQTT broker and database
 .env.example              settings template (copy to .env)
 CONTRACTS.md              agreement between members: topics, payload, tables
 mosquitto/                broker configuration
@@ -58,12 +58,12 @@ Prerequisites: Docker Desktop, Git, Python 3.11 or newer.
    notepad .env
    ```
    `.env` is never committed (it is in `.gitignore`).
-3. Open Docker Desktop and wait for "Engine running", then start the infrastructure:
+3. Open Docker Desktop and wait for "Engine running", then build and start the full local stack:
    ```
-   docker compose up -d
+   docker compose up --build -d
    docker compose ps
    ```
-   The first start downloads about 640 MB. `pluvia-db` should become `healthy`.
+   The first start downloads the base images and builds the API and frontend images. Wait for `pluvia-db`, `pluvia-api`, and `pluvia-sse` to become healthy.
 4. Check the database:
    ```
    docker exec pluvia-db psql -U pluvia -d pluvia -c "SELECT count(*) FROM sites;"
@@ -77,6 +77,9 @@ Prerequisites: Docker Desktop, Git, Python 3.11 or newer.
 
 | Service | Address |
 |---|---|
+| Dashboard | `http://localhost:5173` |
+| API docs | `http://localhost:8000/docs` |
+| Live event stream | `http://localhost:8001/events` |
 | MQTT broker | `localhost:1883` (no password, development only) |
 | PostgreSQL | `localhost:5432` (or the port in `DB_HOST_PORT`) |
 

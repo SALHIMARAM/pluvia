@@ -96,7 +96,7 @@ def site_forecast(site_id: int, db: Database = Depends(get_db)):
            FROM readings
            WHERE site_id = :site_id
            ORDER BY time DESC
-           LIMIT 100""",
+           LIMIT 2000""",
         site_id=site_id,
     )
     model = load_forecast_model()
