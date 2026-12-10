@@ -26,12 +26,79 @@ const chart = {
 }
 
 function formatTime(value: string) {
-  return new Date(value).toLocaleString('fr-TN', {
-    day: '2-digit',
+  return new Date(value).toLocaleString('en-US', {
     month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    second: '2-digit',
   })
+}
+
+function GaugeCard({
+  label,
+  valueText,
+  value,
+  min,
+  max,
+  color,
+  subtitle,
+}: {
+  label: string
+  valueText: string
+  value: number
+  min: number
+  max: number
+  color: string
+  subtitle?: string
+}) {
+  const pct = Math.max(0, Math.min(1, (value - min) / (max - min || 1)))
+  const r = 34
+  const circ = Math.PI * r
+  const dashOffset = circ * (1 - pct)
+
+  return (
+    <div
+      style={{
+        padding: '12px',
+        borderRadius: '10px',
+        border: '1px solid #e2e8f0',
+        background: '#ffffff',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        textAlign: 'center',
+      }}
+    >
+      <div style={{ fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+        {label}
+      </div>
+      <svg width="90" height="54" viewBox="0 0 90 54" aria-hidden="true">
+        <path
+          d="M 11 46 A 34 34 0 0 1 79 46"
+          fill="none"
+          stroke="#e2e8f0"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 11 46 A 34 34 0 0 1 79 46"
+          fill="none"
+          stroke={color}
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={circ}
+          strokeDashoffset={dashOffset}
+        />
+      </svg>
+      <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginTop: '-6px' }}>
+        {valueText}
+      </div>
+      {subtitle && (
+        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>{subtitle}</div>
+      )}
+    </div>
+  )
 }
 
 function SiteHistory({
@@ -77,10 +144,22 @@ function SiteHistory({
     }
   }, [accessToken, retryCount, selectedSiteId])
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      getSiteReadings(selectedSiteId, accessToken)
+        .then((readings) => {
+          setReadingsState({ status: 'loaded', readings })
+        })
+        .catch(() => {})
+    }, 2000)
+    return () => window.clearInterval(timer)
+  }, [accessToken, selectedSiteId])
+
   const readings = readingsState.status === 'loaded'
     ? [...readingsState.readings]
         .filter((reading) => Number.isFinite(Date.parse(reading.time)))
         .sort((left, right) => Date.parse(left.time) - Date.parse(right.time))
+        .slice(-30)
     : []
   const levels = readings.map((reading) => reading.water_level_cm)
   const threshold = selectedSite.h_crit_cm
@@ -124,8 +203,8 @@ function SiteHistory({
     >
       <header className="history-heading">
         <div>
-          <h2 id="history-heading">Historique des mesures</h2>
-          <p>Évolution du niveau d’eau relevé par la station</p>
+          <h2 id="history-heading">Measurement History</h2>
+          <p>Real-time station water level evolution</p>
         </div>
         <label className="history-site-select">
           <span>Site</span>
@@ -142,29 +221,88 @@ function SiteHistory({
 
       <SiteForecast siteId={selectedSiteId} accessToken={accessToken} />
 
+      {readings.length > 0 && (() => {
+        const latest = readings[readings.length - 1]
+        const statusOk = latest.status_flags === 0
+        const waterColor = latest.water_level_cm >= 150 ? '#ef4444' : latest.water_level_cm >= 60 ? '#eab308' : '#22c55e'
+        const rainColor = latest.rain_digital ? '#2563eb' : '#22c55e'
+        const battColor = latest.battery_v < 3.4 ? '#ef4444' : latest.battery_v < 3.7 ? '#eab308' : '#22c55e'
+        return (
+          <div style={{ margin: '12px 0 16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '12px', color: '#64748b' }}>
+              <span>Live Telemetry (2s refresh)</span>
+              <span>Last reading: {formatTime(latest.time)}</span>
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: '10px',
+              }}
+            >
+              <GaugeCard
+                label="Water Level"
+                valueText={`${latest.water_level_cm.toFixed(1)} cm`}
+                value={latest.water_level_cm}
+                min={0}
+                max={200}
+                color={waterColor}
+                subtitle={`Distance: ${latest.water_distance_cm.toFixed(1)} cm`}
+              />
+              <GaugeCard
+                label="Temperature (DHT11)"
+                valueText={`${latest.temp_c.toFixed(1)} °C`}
+                value={latest.temp_c}
+                min={0}
+                max={50}
+                color="#0284c7"
+              />
+              <GaugeCard
+                label="Rain (YL-83)"
+                valueText={`${latest.rain_analog} / 1023`}
+                value={latest.rain_analog}
+                min={0}
+                max={1023}
+                color={rainColor}
+                subtitle={latest.rain_digital ? 'Rain detected' : 'Dry'}
+              />
+              <GaugeCard
+                label="Battery"
+                valueText={`${latest.battery_v.toFixed(2)} V`}
+                value={latest.battery_v}
+                min={3.0}
+                max={4.3}
+                color={battColor}
+                subtitle={statusOk ? 'Sensor OK' : `Fault (${latest.status_flags})`}
+              />
+            </div>
+          </div>
+        )
+      })()}
+
       <div className="history-chart-legend">
-        <span><i className="history-line-key" />Niveau d’eau (cm)</span>
+        <span><i className="history-line-key" />Water level (cm)</span>
         {threshold !== null && (
-          <span><i className="history-threshold-key" />Seuil critique ({threshold} cm)</span>
+          <span><i className="history-threshold-key" />Critical threshold ({threshold} cm)</span>
         )}
         {readingsState.status === 'loaded' && (
-          <span className="history-reading-count">{readings.length} mesures</span>
+          <span className="history-reading-count">{readings.length} readings</span>
         )}
       </div>
 
       {readingsState.status === 'loading' && (
-        <p className="history-state" role="status">Chargement de l’historique…</p>
+        <p className="history-state" role="status">Loading history…</p>
       )}
       {readingsState.status === 'error' && (
         <div className="history-state history-error" role="alert">
           <p>{readingsState.message}</p>
           <button type="button" onClick={() => setRetryCount((count) => count + 1)}>
-            Réessayer
+            Retry
           </button>
         </div>
       )}
       {readingsState.status === 'loaded' && readings.length === 0 && (
-        <p className="history-state">Aucune mesure disponible pour ce site.</p>
+        <p className="history-state">No readings available for this site.</p>
       )}
       {readingsState.status === 'loaded' && readings.length > 0 && (
         <div className="history-chart">

@@ -29,6 +29,66 @@ services:
       retries: 10
     restart: unless-stopped
 
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    image: pluvia-api:local
+    container_name: pluvia-api
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  sse:
+    image: pluvia-api:local
+    container_name: pluvia-sse
+    working_dir: /app/services/ingestion
+    command: ["uvicorn", "sse_server:app", "--host", "0.0.0.0", "--port", "8001"]
+    env_file: .env
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+    ports:
+      - "8001:8001"
+    depends_on:
+      - mosquitto
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: pluvia-frontend:local
+    container_name: pluvia-frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+      VITE_SSE_URL: http://localhost:8001/events
+    ports:
+      - "5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+      sse:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   mosquitto_data:
   db_data:
